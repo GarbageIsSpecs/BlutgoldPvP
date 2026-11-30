@@ -130,10 +130,14 @@ public final class Disguises {
 		if (kind.equals("fuse")) d.fuse = 0;
 	}
 
+	private static int nextFakeId = -1_000_000;
+
 	private static @Nullable LivingEntity create(Minecraft mc, EntityType<?> type) {
 		try {
 			Entity e = type.create(mc.level, EntitySpawnReason.LOAD);
 			if (e instanceof LivingEntity mob) {
+				// the fake mob is never added to the world, but renderers still ask for an id
+				mob.setId(nextFakeId--);
 				mob.setSilent(true);
 				mob.setNoGravity(true);
 				return mob;
