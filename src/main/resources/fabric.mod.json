@@ -1,16 +1,16 @@
 {
 	"schemaVersion": 1,
-	"id": "botarmee",
+	"id": "morphchallenge",
 	"version": "${version}",
-	"name": "Bot-Armee",
-	"description": "Spawnt Armeen aus Fake-Spielern fuer Civilization-Videos. Menue mit Taste B.",
-	"authors": ["Ibrahim"],
+	"name": "Morph Challenge",
+	"description": "Kill a mob, become that mob. Its health, size, speed, damage and abilities are yours.",
+	"authors": ["Specs"],
 	"license": "CC0-1.0",
 	"environment": "*",
-	"mixins": ["botarmee.mixins.json"],
+	"mixins": ["morphchallenge.mixins.json", {"config": "morphchallenge.client.mixins.json", "environment": "client"}],
 	"entrypoints": {
-		"main": ["de.botarmee.BotArmee"],
-		"client": ["de.botarmee.BotArmeeClient"]
+		"main": ["de.specs.morph.MorphMod"],
+		"client": ["de.specs.morph.MorphClient"]
 	},
 	"depends": {
 		"fabricloader": ">=0.19.5",

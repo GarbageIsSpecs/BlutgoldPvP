@@ -1,11 +1,11 @@
 {
 	"schemaVersion": 1,
-	"id": "botarmee-test",
+	"id": "morphchallenge-test",
 	"version": "1.0.0",
-	"name": "Bot-Armee Test",
+	"name": "Morph Challenge Test",
 	"environment": "*",
 	"entrypoints": {
-		"fabric-client-gametest": ["de.botarmee.test.BotArmeeClientTest"]
+		"fabric-client-gametest": ["de.specs.morph.test.MorphClientTest"]
 	},
-	"depends": { "botarmee": "*" }
+	"depends": { "morphchallenge": "*" }
 }

@@ -10,4 +10,4 @@ pluginManagement {
 }
 
 // Should match your modid
-rootProject.name = 'botarmee'
+rootProject.name = 'morph-challenge'

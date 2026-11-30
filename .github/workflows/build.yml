@@ -29,37 +29,39 @@ jobs:
               javap -cp "$j" "${c%.class}" >> /tmp/p/fabric/api.txt 2>/dev/null || true
             done
           done
-          cd /tmp/p && git init -q && git checkout -q -b probe-src && git add -A
+          cd /tmp/p && git init -q && git checkout -q -b morph-src && git add -A
           git -c user.name=ci -c user.email=ci@x commit -qm probe
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" probe-src
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" morph-src
       - name: build
-        run: ./gradlew build --stacktrace
-      - uses: actions/upload-artifact@v7
-        with:
-          name: BotArmee-Mod
-          path: build/libs/
-      - name: jar branch
-        run: |
-          mkdir -p /tmp/j && cp build/libs/botarmee-*[0-9].jar /tmp/j/ && cd /tmp/j && git init -q && git checkout -q -b probe-jar && git add -A
-          git -c user.name=ci -c user.email=ci@x commit -qm jar
-          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" probe-jar
-      - name: client test (screenshots)
-        if: ${{ hashFiles('test.flag') != '' }}
+        id: build
         continue-on-error: true
-        timeout-minutes: 40
+        run: ./gradlew build --stacktrace 2>&1 | tee /tmp/build.log
+      - uses: actions/upload-artifact@v7
+        if: steps.build.outcome == 'success'
+        with:
+          name: MorphChallenge-Mod
+          path: build/libs/
+      - name: client test (screenshots)
+        if: ${{ steps.build.outcome == 'success' && hashFiles('test.flag') != '' }}
+        continue-on-error: true
+        timeout-minutes: 30
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q xvfb mesa-utils libgl1-mesa-dri libglx-mesa0 libegl-mesa0 mesa-vulkan-drivers > /dev/null
-          if [ -f quick.flag ]; then export BOTARMEE_QUICK=1; fi
           export LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEODRIVER=x11 MESA_GL_VERSION_OVERRIDE=4.5
-          (timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" ./gradlew runClientGameTest --no-configuration-cache 2>&1 || echo "TEST FAILED/TIMEOUT") | tee /tmp/test.log | grep --line-buffered -E "BOTARMEE|ERROR|Exception|FAIL|OpenGL|GL_|Backend" | head -200
-          if [ -f preview.flag ]; then
-            (BOTARMEE_PREVIEW_ONLY=$(cat preview.flag | tr -d "\n" | grep . || echo 1) timeout 900 xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" ./gradlew runClientGameTest --no-configuration-cache 2>&1 || echo "PREVIEW FAILED") | tee -a /tmp/test.log | grep --line-buffered -E "BOTARMEE-RESULT|FAIL" | head -20
+          (timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" ./gradlew runClientGameTest --no-configuration-cache 2>&1 || echo "TEST FAILED/TIMEOUT") > /tmp/test.log
+      - name: output branch
+        if: always()
+        run: |
+          mkdir -p /tmp/o && cd /tmp/o && git init -q && git checkout -q -b morph-out
+          cp /tmp/build.log . 2>/dev/null || echo "no build log" > build.log
+          grep -E "error:|warning: \[removal\]|FAILURE|BUILD|^/.*\.java:[0-9]+" build.log | head -300 > errors.log || true
+          echo "${{ steps.build.outcome }}" > outcome.txt
+          cp $GITHUB_WORKSPACE/build/libs/morph-challenge-*[0-9].jar . 2>/dev/null || true
+          if [ -f /tmp/test.log ]; then
+            tail -400 /tmp/test.log > test-tail.log
+            grep -E "MORPH|Exception|ERROR|Caused by|at de\.specs" /tmp/test.log | head -300 > test-errors.log || true
+            find $GITHUB_WORKSPACE -name "*.png" -path "*screenshots*" -exec cp {} . \;
+            L=$(find $GITHUB_WORKSPACE/build -name latest.log | head -1); [ -n "$L" ] && cp "$L" latest.log
           fi
-          mkdir -p /tmp/s && cd /tmp/s && git init -q && git checkout -q -b probe-shots
-          tail -400 /tmp/test.log > test-tail.log
-          grep -E "BOTARMEE|Exception|ERROR|Caused by|at de\.botarmee" /tmp/test.log | head -300 > errors.log || true
-          find $GITHUB_WORKSPACE -name "*.png" -path "*screenshots*" -exec cp {} /tmp/s/ \;
-          cp $GITHUB_WORKSPACE/build/libs/botarmee-*[0-9].jar /tmp/s/ 2>/dev/null || true
-          L=$(find $GITHUB_WORKSPACE/build -name latest.log | head -1); [ -n "$L" ] && cp "$L" /tmp/s/latest.log
-          git add -A && git -c user.name=ci -c user.email=ci@x commit -qm shots
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" probe-shots
+          git add -A && git -c user.name=ci -c user.email=ci@x commit -qm "out ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" morph-out

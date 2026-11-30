@@ -1,7 +1,7 @@
 {
 	"required": true,
-	"package": "de.botarmee.mixin",
+	"package": "de.specs.morph.mixin.client",
 	"compatibilityLevel": "JAVA_21",
-	"mixins": ["ServerExplosionMixin"],
+	"client": [],
 	"injectors": { "defaultRequire": 1 }
 }
