@@ -41,7 +41,7 @@ void main() {
 
     // thin bright rim on block edges
     float edge = glowEdge(DepthSampler, texCoord, px);
-    col = mix(col, col * 1.3 + 0.07, edge * EdgeStrength);
+    col = mix(col, col * 1.45 + 0.14, edge * EdgeStrength);
 
     // soft glow
     vec3 bloom = texture(BloomSampler, texCoord).rgb;

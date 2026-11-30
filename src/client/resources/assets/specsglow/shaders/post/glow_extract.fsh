@@ -29,6 +29,6 @@ void main() {
     float bright = smoothstep(0.5, 0.95, luma);
     if (depth <= 0.0) bright *= 0.3; // the sky should not glow too much
     float edge = max(glowEdge(DepthSampler, texCoord, px * 1.5), glowEdge(DepthSampler, texCoord + px * 1.5, px * 1.5));
-    vec3 glow = c * bright + (c * 0.8 + 0.12) * edge * 0.9;
+    vec3 glow = c * bright + (c * 1.0 + 0.2) * edge * 1.4;
     fragColor = vec4(glow, 1.0);
 }

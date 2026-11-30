@@ -12,6 +12,6 @@ float glowEdge(sampler2D depthTex, vec2 uv, vec2 px) {
     if (c <= 0.0) return 0.0; // sky
     float lap = abs(l + r - 2.0 * c) + abs(u + d - 2.0 * c);
     float rel = lap / c;
-    return smoothstep(0.004, 0.03, rel);
+    return smoothstep(0.0015, 0.012, rel);
 }
 #endif
