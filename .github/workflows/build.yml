@@ -14,24 +14,18 @@ jobs:
           java-version: '25'
           distribution: 'microsoft'
       - run: chmod +x ./gradlew
-      - name: probe (Quellcode fuer Entwicklung)
+      - name: probe (Minecraft-Shader-Assets)
         if: ${{ hashFiles('probe.flag') != '' }}
         continue-on-error: true
         run: |
-          ./gradlew genSources --no-configuration-cache
-          mkdir -p /tmp/p/mc /tmp/p/fabric
-          for SRC in $(find $HOME/.gradle $PWD/.gradle -name "*sources*.jar" -path "*minecraft*" 2>/dev/null); do
-            echo "$SRC"; (cd /tmp/p/mc && unzip -q -o "$SRC" 'net/minecraft/*' 'com/mojang/*' || true)
+          ./gradlew compileJava --no-configuration-cache -q || true
+          mkdir -p /tmp/p
+          for J in $(find $HOME/.gradle $PWD/.gradle -name "*.jar" -path "*minecraft*" ! -name "*sources*" 2>/dev/null); do
+            if unzip -l "$J" 2>/dev/null | grep -q "assets/minecraft/post_effect/"; then echo "ASSETS $J"; (cd /tmp/p && unzip -q -o "$J" 'assets/minecraft/post_effect/*' 'assets/minecraft/shaders/*' || true); fi
           done
-          for j in $(find ~/.gradle -name "fabric-*.jar" -path "*fabric-api*" ! -name "*sources*"); do
-            for c in $(unzip -Z1 "$j" | grep -E '^net/fabricmc/fabric/api/.*\.class$' | grep -v '\$'); do
-              echo "== $c" >> /tmp/p/fabric/api.txt
-              javap -cp "$j" "${c%.class}" >> /tmp/p/fabric/api.txt 2>/dev/null || true
-            done
-          done
-          cd /tmp/p && git init -q && git checkout -q -b morph-src && git add -A
+          cd /tmp/p && git init -q && git checkout -q -b glow-src && git add -A
           git -c user.name=ci -c user.email=ci@x commit -qm probe
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" morph-src
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" glow-src
       - name: build
         id: build
         continue-on-error: true
@@ -39,7 +33,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: steps.build.outcome == 'success'
         with:
-          name: MorphChallenge-Mod
+          name: SpecsGlow-Mod
           path: build/libs/
       - name: client test (screenshots)
         if: ${{ steps.build.outcome == 'success' && hashFiles('test.flag') != '' }}
@@ -52,16 +46,16 @@ jobs:
       - name: output branch
         if: always()
         run: |
-          mkdir -p /tmp/o && cd /tmp/o && git init -q && git checkout -q -b morph-out
+          mkdir -p /tmp/o && cd /tmp/o && git init -q && git checkout -q -b glow-out
           cp /tmp/build.log . 2>/dev/null || echo "no build log" > build.log
           grep -E "error:|warning: \[removal\]|FAILURE|BUILD|^/.*\.java:[0-9]+" build.log | head -300 > errors.log || true
           echo "${{ steps.build.outcome }}" > outcome.txt
-          cp $GITHUB_WORKSPACE/build/libs/morph-challenge-*[0-9].jar . 2>/dev/null || true
+          cp $GITHUB_WORKSPACE/build/libs/specs-glow-*[0-9].jar . 2>/dev/null || true
           if [ -f /tmp/test.log ]; then
             tail -400 /tmp/test.log > test-tail.log
-            grep -E "MORPH|Exception|ERROR|Caused by|at de\.specs|at knot//net\.minecraft" /tmp/test.log | cut -c1-300 | head -300 > test-errors.log || true
+            grep -E "GLOW|Exception|ERROR|Caused by|at de\.specs|at knot//net\.minecraft" /tmp/test.log | cut -c1-300 | head -300 > test-errors.log || true
             find $GITHUB_WORKSPACE -name "*.png" -path "*screenshots*" -exec cp {} . \;
             L=$(find $GITHUB_WORKSPACE/build -name latest.log | head -1); [ -n "$L" ] && cp "$L" latest.log
           fi
           git add -A && git -c user.name=ci -c user.email=ci@x commit -qm "out ${{ github.sha }}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" morph-out
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" glow-out

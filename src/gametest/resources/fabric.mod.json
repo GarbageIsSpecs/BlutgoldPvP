@@ -1,11 +1,9 @@
 {
 	"schemaVersion": 1,
-	"id": "morphchallenge-test",
+	"id": "specsglow-test",
 	"version": "1.0.0",
-	"name": "Morph Challenge Test",
+	"name": "Specs Glow Test",
 	"environment": "*",
-	"entrypoints": {
-		"fabric-client-gametest": ["de.specs.morph.test.MorphClientTest"]
-	},
-	"depends": { "morphchallenge": "*" }
+	"entrypoints": { "fabric-client-gametest": ["de.specs.glow.test.GlowClientTest"] },
+	"depends": { "specsglow": "*" }
 }

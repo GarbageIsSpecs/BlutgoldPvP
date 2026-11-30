@@ -1,21 +1,12 @@
 {
 	"schemaVersion": 1,
-	"id": "morphchallenge",
+	"id": "specsglow",
 	"version": "${version}",
-	"name": "Morph Challenge",
-	"description": "Kill a mob, become that mob. Its health, size, speed, damage and abilities are yours.",
+	"name": "Specs Glow",
+	"description": "Bright, glowy look: block edges and bright spots glow, softer exposure, optional motion blur. Lightweight.",
 	"authors": ["Specs"],
 	"license": "CC0-1.0",
-	"environment": "*",
-	"mixins": ["morphchallenge.mixins.json", {"config": "morphchallenge.client.mixins.json", "environment": "client"}],
-	"entrypoints": {
-		"main": ["de.specs.morph.MorphMod"],
-		"client": ["de.specs.morph.MorphClient"]
-	},
-	"depends": {
-		"fabricloader": ">=0.19.5",
-		"minecraft": "~26.3",
-		"java": ">=25",
-		"fabric-api": "*"
-	}
+	"environment": "client",
+	"entrypoints": { "client": ["de.specs.glow.SpecsGlow"] },
+	"depends": { "fabricloader": ">=0.19.5", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
 }
