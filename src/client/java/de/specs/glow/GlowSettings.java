@@ -90,17 +90,12 @@ public final class GlowSettings {
 	}
 
 	/** Called for every screen-effect pass before it runs: put the current settings into the shader. */
-	private static final java.util.Set<String> LOGGED = new java.util.HashSet<>();
-
 	public static void writeUniforms(String passName, Map<String, GpuBuffer> uniforms) {
-		if (LOGGED.add(passName)) {
-			org.slf4j.LoggerFactory.getLogger("specsglow").info("GLOW pass {} uniforms {}", passName,
-					uniforms.entrySet().stream().map(e -> e.getKey() + "(" + e.getValue().size() + ")").toList());
-		}
 		try (MemoryStack stack = MemoryStack.stackPush()) {
-			if (passName.contains("glow_composite")) {
-				GpuBuffer buffer = uniforms.get("GlowConfig");
-				if (buffer == null) return;
+			GpuBuffer config = uniforms.get("GlowConfig");
+			GpuBuffer extract = uniforms.get("GlowExtract");
+			if (config != null) {
+				GpuBuffer buffer = config;
 				Std140Builder b = Std140Builder.onStack(stack, 32);
 				b.putFloat(brightness);
 				b.putFloat(glow);
@@ -110,9 +105,8 @@ public final class GlowSettings {
 				b.putFloat(contrast);
 				b.putFloat(1.0F + (glowColor - 1.0F) * 0.6F);
 				RenderSystem.getDevice().createCommandEncoder().writeToBuffer(buffer.slice(), b.get());
-			} else if (passName.contains("glow_extract")) {
-				GpuBuffer buffer = uniforms.get("GlowExtract");
-				if (buffer == null) return;
+			} else if (extract != null) {
+				GpuBuffer buffer = extract;
 				Std140Builder b = Std140Builder.onStack(stack, 16);
 				b.putFloat(glowColor);
 				RenderSystem.getDevice().createCommandEncoder().writeToBuffer(buffer.slice(), b.get());
