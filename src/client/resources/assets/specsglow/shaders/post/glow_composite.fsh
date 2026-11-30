@@ -21,6 +21,7 @@ layout(std140) uniform GlowConfig {
     float Saturation;
     float MotionBlur;
     float Contrast;
+    float RimSaturation;
 };
 
 layout(location = 0) in vec2 texCoord;
@@ -45,7 +46,7 @@ void main() {
     edge *= mix(0.5, 1.0, smoothstep(0.08, 0.4, luma));
     // brighten the edge in its own colour (not white)
     vec3 rim = col * 1.45;
-    rim = max(mix(vec3(dot(rim, vec3(0.2126, 0.7152, 0.0722))), rim, 1.5), 0.0);
+    rim = max(mix(vec3(dot(rim, vec3(0.2126, 0.7152, 0.0722))), rim, RimSaturation), 0.0);
     col = mix(col, rim, clamp(edge * EdgeStrength, 0.0, 1.0));
 
     // soft glow

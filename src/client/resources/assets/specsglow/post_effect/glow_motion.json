@@ -33,7 +33,16 @@
           "use_depth_buffer": true
         }
       ],
-      "output": "glow_src"
+      "output": "glow_src",
+      "uniforms": {
+        "GlowExtract": [
+          {
+            "name": "GlowSaturation",
+            "type": "float",
+            "value": 1.8
+          }
+        ]
+      }
     },
     {
       "vertex_shader": "minecraft:core/screenquad",
@@ -187,6 +196,11 @@
             "name": "Contrast",
             "type": "float",
             "value": 0.35
+          },
+          {
+            "name": "RimSaturation",
+            "type": "float",
+            "value": 1.5
           }
         ]
       }

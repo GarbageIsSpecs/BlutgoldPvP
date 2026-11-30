@@ -1,23 +1,21 @@
 package de.specs.glow;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.sdl.SDLScancode;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 
 public class SpecsGlow implements ClientModInitializer {
 	public static final String MOD_ID = "specsglow";
@@ -27,7 +25,7 @@ public class SpecsGlow implements ClientModInitializer {
 		GLOW("Glow", Identifier.fromNamespaceAndPath(MOD_ID, "glow")),
 		GLOW_MOTION("Glow + Motion Blur", Identifier.fromNamespaceAndPath(MOD_ID, "glow_motion"));
 
-		final String label;
+		public final String label;
 		final @Nullable Identifier effect;
 
 		Mode(String label, @Nullable Identifier effect) {
@@ -36,50 +34,38 @@ public class SpecsGlow implements ClientModInitializer {
 		}
 	}
 
-	private static Mode mode = Mode.GLOW;
 	private static KeyMapping keyToggle;
 
 	public static @Nullable Identifier currentEffect() {
-		return mode.effect;
+		return GlowSettings.mode.effect;
 	}
 
 	public static void setMode(Mode newMode) {
-		mode = newMode;
-		save();
+		GlowSettings.mode = newMode;
+		GlowSettings.save();
 	}
 
 	@Override
 	public void onInitializeClient() {
-		load();
+		GlowSettings.load();
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
 		keyToggle = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.specsglow.toggle", InputConstants.Type.KEYBOARD, SDLScancode.SDL_SCANCODE_O, category));
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			while (keyToggle.consumeClick()) {
 				Mode[] all = Mode.values();
-				setMode(all[(mode.ordinal() + 1) % all.length]);
-				if (mc.player != null) mc.player.sendOverlayMessage(Component.literal("§6Specs Glow: §f" + mode.label));
+				setMode(all[(GlowSettings.mode.ordinal() + 1) % all.length]);
+				if (mc.player != null) mc.player.sendOverlayMessage(Component.literal("§6Specs Glow: §f" + GlowSettings.mode.label));
+			}
+		});
+
+		// "Specs Glow" button in the pause menu (Escape)
+		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+			if (screen instanceof PauseScreen pause && pause.showsPauseMenu()) {
+				Screens.getWidgets(screen).add(Button.builder(Component.literal("✦ Specs Glow"), b -> client.gui.setScreen(new GlowSettingsScreen(screen)))
+						.bounds(6, 6, 90, 20).build());
 			}
 		});
 	}
 
-	private static Path file() {
-		return FabricLoader.getInstance().getConfigDir().resolve("specsglow.txt");
-	}
-
-	private static void load() {
-		try {
-			if (Files.exists(file())) mode = Mode.valueOf(Files.readString(file()).trim());
-		} catch (IOException | IllegalArgumentException ignored) {
-			mode = Mode.GLOW;
-		}
-	}
-
-	private static void save() {
-		try {
-			Files.writeString(file(), mode.name());
-		} catch (IOException ignored) {
-			// not important
-		}
-	}
 }

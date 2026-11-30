@@ -101,6 +101,26 @@ public class GlowClientTest implements FabricClientGameTest {
 			}
 			ctx.takeScreenshot("04_motion_turning");
 			ctx.runOnClient(mc -> SpecsGlow.setMode(SpecsGlow.Mode.GLOW));
+			ctx.waitTicks(10);
+
+			// settings change live: very strong edges
+			ctx.runOnClient(mc -> {
+				de.specs.glow.GlowSettings.edge = 2.0F;
+				de.specs.glow.GlowSettings.glow = 1.5F;
+			});
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("07_strong_settings");
+			ctx.runOnClient(mc -> de.specs.glow.GlowSettings.reset());
+
+			// pause menu button + settings screen
+			ctx.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)));
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("08_pause_menu");
+			log("pause widgets=" + ctx.computeOnClient(mc -> String.valueOf(net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(mc.gui.screen()).stream().map(w -> w.getMessage().getString()).toList())));
+			ctx.runOnClient(mc -> mc.gui.setScreen(new de.specs.glow.GlowSettingsScreen(mc.gui.screen())));
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("09_settings_screen");
+			ctx.runOnClient(mc -> mc.gui.setScreen(null));
 			log("done");
 		}
 	}
