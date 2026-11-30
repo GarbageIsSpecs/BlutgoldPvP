@@ -90,7 +90,13 @@ public final class GlowSettings {
 	}
 
 	/** Called for every screen-effect pass before it runs: put the current settings into the shader. */
+	private static final java.util.Set<String> LOGGED = new java.util.HashSet<>();
+
 	public static void writeUniforms(String passName, Map<String, GpuBuffer> uniforms) {
+		if (LOGGED.add(passName)) {
+			org.slf4j.LoggerFactory.getLogger("specsglow").info("GLOW pass {} uniforms {}", passName,
+					uniforms.entrySet().stream().map(e -> e.getKey() + "(" + e.getValue().size() + ")").toList());
+		}
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			if (passName.contains("glow_composite")) {
 				GpuBuffer buffer = uniforms.get("GlowConfig");

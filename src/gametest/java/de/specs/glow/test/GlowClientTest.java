@@ -103,7 +103,15 @@ public class GlowClientTest implements FabricClientGameTest {
 			ctx.runOnClient(mc -> SpecsGlow.setMode(SpecsGlow.Mode.GLOW));
 			ctx.waitTicks(10);
 
-			// settings change live: very strong edges
+			// settings change live: compare zero vs very strong at the same view
+			sp.getServer().runCommand("tp @a " + (x + 0.5) + " " + y + " " + (z - 2.5) + " 0 12");
+			ctx.waitTicks(10);
+			ctx.runOnClient(mc -> {
+				de.specs.glow.GlowSettings.edge = 0.0F;
+				de.specs.glow.GlowSettings.glow = 0.0F;
+			});
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("07a_zero_settings");
 			ctx.runOnClient(mc -> {
 				de.specs.glow.GlowSettings.edge = 2.0F;
 				de.specs.glow.GlowSettings.glow = 1.5F;
