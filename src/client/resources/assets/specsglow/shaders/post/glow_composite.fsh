@@ -1,0 +1,57 @@
+#version 330
+#extension GL_ARB_separate_shader_objects : require
+
+uniform sampler2D MainSampler;
+uniform sampler2D DepthSampler;
+uniform sampler2D BloomSampler;
+uniform sampler2D HistorySampler;
+
+layout(std140) uniform SamplerInfo {
+    vec2 OutSize;
+    vec2 MainSize;
+    vec2 DepthSize;
+    vec2 BloomSize;
+    vec2 HistorySize;
+};
+
+layout(std140) uniform GlowConfig {
+    float Exposure;
+    float BloomStrength;
+    float EdgeStrength;
+    float Saturation;
+    float MotionBlur;
+};
+
+layout(location = 0) in vec2 texCoord;
+layout(location = 0) out vec4 fragColor;
+
+#include <specsglow:glow_edges.glsl>
+
+void main() {
+    vec2 px = 1.0 / MainSize;
+    vec3 col = texture(MainSampler, texCoord).rgb;
+
+    // brighter, slightly lifted shadows
+    col *= Exposure;
+    col += (1.0 - col) * 0.035;
+
+    // a bit more colour
+    float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    col = mix(vec3(luma), col, Saturation);
+
+    // thin bright rim on block edges
+    float edge = glowEdge(DepthSampler, texCoord, px);
+    col = mix(col, col * 1.3 + 0.07, edge * EdgeStrength);
+
+    // soft glow
+    vec3 bloom = texture(BloomSampler, texCoord).rgb;
+    col += bloom * BloomStrength;
+    col = clamp(col, 0.0, 1.0);
+
+    // motion blur: blend with the previous frame
+    if (MotionBlur > 0.0) {
+        vec3 prev = texture(HistorySampler, texCoord).rgb;
+        col = mix(col, prev, MotionBlur);
+    }
+    fragColor = vec4(col, 1.0);
+}

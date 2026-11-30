@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "de.specs.glow.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": ["GameRendererMixin"],
+	"injectors": { "defaultRequire": 1 }
+}

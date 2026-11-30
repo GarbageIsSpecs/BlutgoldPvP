@@ -4,9 +4,23 @@
 	"version": "${version}",
 	"name": "Specs Glow",
 	"description": "Bright, glowy look: block edges and bright spots glow, softer exposure, optional motion blur. Lightweight.",
-	"authors": ["Specs"],
+	"authors": [
+		"Specs"
+	],
 	"license": "CC0-1.0",
 	"environment": "client",
-	"entrypoints": { "client": ["de.specs.glow.SpecsGlow"] },
-	"depends": { "fabricloader": ">=0.19.5", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
+	"entrypoints": {
+		"client": [
+			"de.specs.glow.SpecsGlow"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"mixins": [
+		"specsglow.mixins.json"
+	]
 }
