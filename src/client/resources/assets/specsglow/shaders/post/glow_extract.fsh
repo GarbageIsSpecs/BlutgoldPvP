@@ -26,9 +26,10 @@ void main() {
     c *= 0.25;
     float depth = texture(DepthSampler, texCoord).r;
     float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    float bright = smoothstep(0.5, 0.95, luma);
-    if (depth <= 0.0) bright *= 0.3; // the sky should not glow too much
+    float bright = smoothstep(0.8, 1.0, luma) * 0.5; // only really bright things (torches, lava)
+    if (depth <= 0.0) bright = 0.0;                    // the sky does not glow
     float edge = max(glowEdge(DepthSampler, texCoord, px * 1.5), glowEdge(DepthSampler, texCoord + px * 1.5, px * 1.5));
-    vec3 glow = c * bright + (c * 1.0 + 0.2) * edge * 1.4;
+    float lit = smoothstep(0.12, 0.45, luma);           // edges in shadow stay dark
+    vec3 glow = c * bright + (c + 0.08) * edge * lit * 0.8;
     fragColor = vec4(glow, 1.0);
 }

@@ -158,27 +158,32 @@
           {
             "name": "Exposure",
             "type": "float",
-            "value": 1.18
+            "value": 1.04
           },
           {
             "name": "BloomStrength",
             "type": "float",
-            "value": 0.75
+            "value": 0.4
           },
           {
             "name": "EdgeStrength",
             "type": "float",
-            "value": 0.85
+            "value": 0.6
           },
           {
             "name": "Saturation",
             "type": "float",
-            "value": 1.12
+            "value": 1.15
           },
           {
             "name": "MotionBlur",
             "type": "float",
             "value": 0.0
+          },
+          {
+            "name": "Contrast",
+            "type": "float",
+            "value": 0.35
           }
         ]
       }
