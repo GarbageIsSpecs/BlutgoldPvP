@@ -202,7 +202,8 @@ public final class Morphs {
 		}
 		if (!(template instanceof LivingEntity mob)) return;
 
-		double health = Mth.clamp(stat(mob, Attributes.MAX_HEALTH, 20), 1, 1024);
+		// capped at 200 (10 rows of hearts), otherwise a warden fills the whole screen with hearts
+		double health = Mth.clamp(stat(mob, Attributes.MAX_HEALTH, 20), 1, 200);
 		double attack = stat(mob, Attributes.ATTACK_DAMAGE, 1);
 		double armor = stat(mob, Attributes.ARMOR, 0);
 		double knockback = stat(mob, Attributes.KNOCKBACK_RESISTANCE, 0);
