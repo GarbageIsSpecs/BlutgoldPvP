@@ -40,10 +40,13 @@ void main() {
     col = mix(vec3(luma), col, Saturation);
     col = max(col, 0.0);
 
-    // bright glowing rim on the edges of blocks, mobs and players
-    float edge = max(glowEdge(DepthSampler, texCoord, px), 0.6 * glowEdge(DepthSampler, texCoord, px * 2.0));
+    // faint glowing rim on the edges of blocks, mobs, players and the hand
+    float edge = glowEdge(DepthSampler, texCoord, px);
     edge *= mix(0.5, 1.0, smoothstep(0.08, 0.4, luma));
-    col = mix(col, col * 1.6 + 0.2, clamp(edge * EdgeStrength, 0.0, 1.0));
+    // brighten the edge in its own colour (not white)
+    vec3 rim = col * 1.35;
+    rim = mix(vec3(dot(rim, vec3(0.2126, 0.7152, 0.0722))), rim, 1.2);
+    col = mix(col, rim, clamp(edge * EdgeStrength, 0.0, 1.0));
 
     // soft glow
     vec3 bloom = texture(BloomSampler, texCoord).rgb;
