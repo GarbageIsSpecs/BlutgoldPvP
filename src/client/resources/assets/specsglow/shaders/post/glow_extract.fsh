@@ -29,7 +29,7 @@ void main() {
     float bright = smoothstep(0.8, 1.0, luma) * 0.5; // only really bright things (torches, lava)
     if (depth <= 0.0) bright = 0.0;                    // the sky does not glow
     float edge = max(glowEdge(DepthSampler, texCoord, px * 1.5), glowEdge(DepthSampler, texCoord + px * 1.5, px * 1.5));
-    float lit = smoothstep(0.12, 0.45, luma);           // edges in shadow stay dark
-    vec3 glow = c * bright + (c + 0.08) * edge * lit * 0.8;
+    float lit = mix(0.45, 1.0, smoothstep(0.1, 0.45, luma)); // edges in shadow glow a bit less
+    vec3 glow = c * bright + (c * 1.2 + 0.18) * edge * lit * 1.6;
     fragColor = vec4(glow, 1.0);
 }

@@ -72,6 +72,21 @@ public class GlowClientTest implements FabricClientGameTest {
 			ctx.waitTicks(5);
 			ctx.takeScreenshot("03_off_ladder");
 
+			// mobs and the player in third person
+			sp.getServer().runCommand("summon cow " + (x - 2) + " " + y + " " + (z + 1) + " {NoAI:1b,Rotation:[150f,0f]}");
+			sp.getServer().runCommand("summon villager " + (x + 2) + " " + y + " " + (z + 2) + " {NoAI:1b,Rotation:[180f,0f]}");
+			sp.getServer().runCommand("tp @a " + (x + 0.5) + " " + y + " " + (z - 1.5) + " 0 10");
+			ctx.runOnClient(mc -> {
+				SpecsGlow.setMode(SpecsGlow.Mode.GLOW);
+				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			});
+			ctx.waitTicks(20);
+			ctx.takeScreenshot("05_glow_thirdperson");
+			ctx.runOnClient(mc -> SpecsGlow.setMode(SpecsGlow.Mode.OFF));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("06_off_thirdperson");
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+
 			sp.getServer().runCommand("tp @a " + (x + 0.5) + " " + y + " " + (z - 2.5) + " 0 12");
 			ctx.runOnClient(mc -> SpecsGlow.setMode(SpecsGlow.Mode.GLOW_MOTION));
 			fps(ctx, "glow_motion");
