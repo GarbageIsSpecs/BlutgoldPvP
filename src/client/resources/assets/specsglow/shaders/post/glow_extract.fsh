@@ -31,6 +31,8 @@ void main() {
     vec2 centre = (floor(texCoord * MainSize) + 0.5) / MainSize; // snap to a real pixel
     float edge = max(glowEdge(DepthSampler, centre, px), glowEdge(DepthSampler, centre + px, px * 2.0));
     float lit = mix(0.45, 1.0, smoothstep(0.1, 0.45, luma)); // edges in shadow glow a bit less
-    vec3 glow = c * bright + c * edge * lit * 1.1; // glow keeps the colour of the surface
+    vec3 glow = c * bright + c * edge * lit * 1.25; // glow keeps the colour of the surface
+    float gl = dot(glow, vec3(0.2126, 0.7152, 0.0722));
+    glow = max(mix(vec3(gl), glow, 1.8), 0.0);         // extra colourful: blue glows light blue, not white
     fragColor = vec4(glow, 1.0);
 }

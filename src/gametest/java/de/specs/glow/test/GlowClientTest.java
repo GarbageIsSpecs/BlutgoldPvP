@@ -50,6 +50,9 @@ public class GlowClientTest implements FabricClientGameTest {
 					"fill " + (x - 6) + " " + y + " " + z + " " + (x - 4) + " " + y + " " + (z + 2) + " grass_block",
 					"setblock " + (x + 2) + " " + y + " " + (z + 1) + " chest[facing=north]",
 					"setblock " + (x - 2) + " " + y + " " + (z + 1) + " lantern",
+					"setblock " + (x - 1) + " " + y + " " + (z + 2) + " blue_wool",
+					"setblock " + (x + 1) + " " + y + " " + (z + 2) + " light_blue_concrete",
+					"setblock " + (x - 1) + " " + (y + 1) + " " + (z + 2) + " red_wool",
 			};
 			for (String cmd : build) sp.getServer().runCommand(cmd);
 			sp.getServer().runCommand("tp @a " + (x + 0.5) + " " + y + " " + (z - 2.5) + " 0 12");
