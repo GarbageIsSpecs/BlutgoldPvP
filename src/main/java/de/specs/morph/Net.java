@@ -49,4 +49,17 @@ public final class Net {
 			return TYPE;
 		}
 	}
+
+	/** Client → server: start a map ("FARM", ...) or "leave". */
+	public record MapPayload(String map) implements CustomPacketPayload {
+		public static final CustomPacketPayload.Type<MapPayload> TYPE = new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(MorphMod.MOD_ID, "map"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, MapPayload> CODEC = StreamCodec.composite(
+				ByteBufCodecs.stringUtf8(32), MapPayload::map,
+				MapPayload::new);
+
+		@Override
+		public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
 }

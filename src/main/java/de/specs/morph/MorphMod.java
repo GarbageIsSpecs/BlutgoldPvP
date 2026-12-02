@@ -49,14 +49,11 @@ public class MorphMod implements ModInitializer {
 		PayloadTypeRegistry.clientboundPlay().register(Net.HideNamesPayload.TYPE, Net.HideNamesPayload.CODEC);
 
 		// Hide Names (for hide & seek): one setting for the whole server, anyone can switch it
-		ServerPlayNetworking.registerGlobalReceiver(Net.HideNamesPayload.TYPE, (payload, context) -> context.server().execute(() -> {
-			hideNames = payload.hide();
-			for (ServerPlayer p : context.server().getPlayerList().getPlayers()) {
-				ServerPlayNetworking.send(p, new Net.HideNamesPayload(hideNames));
-				p.sendSystemMessage(Component.literal("§6[Morph] §f" + context.player().getName().getString()
-						+ (hideNames ? " §7hid all name tags." : " §7showed all name tags again.")));
-			}
-		}));
+		ServerPlayNetworking.registerGlobalReceiver(Net.HideNamesPayload.TYPE, (payload, context) ->
+				context.server().execute(() -> setHideNames(context.server(), payload.hide(), context.player())));
+		PayloadTypeRegistry.serverboundPlay().register(Net.MapPayload.TYPE, Net.MapPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(Net.MapPayload.TYPE, (payload, context) ->
+				context.server().execute(() -> Maps.onPayload(context.player(), payload.map())));
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
 				server.execute(() -> ServerPlayNetworking.send(handler.getPlayer(), new Net.HideNamesPayload(hideNames))));
 
@@ -114,6 +111,19 @@ public class MorphMod implements ModInitializer {
 								return 1;
 							})));
 		});
+	}
+
+	/** Switch Hide Names for everyone. {@code by}: who switched it (for the chat message), or null. */
+	public static void setHideNames(net.minecraft.server.MinecraftServer server, boolean hide, @org.jspecify.annotations.Nullable ServerPlayer by) {
+		boolean changed = hideNames != hide;
+		hideNames = hide;
+		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+			ServerPlayNetworking.send(p, new Net.HideNamesPayload(hide));
+			if (changed) {
+				String who = by == null ? "" : by.getName().getString() + " ";
+				p.sendSystemMessage(Component.literal("§6[Morph] §f" + who + (hide ? "§7Name tags are now hidden." : "§7Name tags are visible again.")));
+			}
+		}
 	}
 
 	private static int morphCommand(ServerPlayer player, EntityType<?> type, net.minecraft.commands.CommandSourceStack source) {

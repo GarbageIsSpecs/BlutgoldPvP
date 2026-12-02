@@ -129,6 +129,25 @@ public class MorphClientTest implements FabricClientGameTest {
 			log("hideNames server=" + sp.getServer().computeOnServer(server -> de.specs.morph.MorphMod.hideNames)
 					+ " client=" + ctx.computeOnClient(mc -> de.specs.morph.MorphClient.hideNames));
 			ctx.runOnClient(mc -> mc.gui.setScreen(null));
+
+			// the maps
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+			for (String map : new String[] {"FARM", "AQUARIUM", "VILLAGE", "FOREST"}) {
+				ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new de.specs.morph.Net.MapPayload(map)));
+				ctx.waitTicks(60);
+				sp.getConnection().waitForChunksRender();
+				log("map " + map + " " + state(sp) + " mobs=" + sp.getServer().computeOnServer(server -> {
+					ServerPlayer p = server.getPlayerList().getPlayers().get(0);
+					return p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(60), e -> e != p).size();
+				}));
+				ctx.takeScreenshot("18_map_" + map.toLowerCase());
+				sp.getServer().runCommand("tp @a ~ ~12 ~ ~ 50");
+				ctx.waitTicks(20);
+				ctx.takeScreenshot("19_map_" + map.toLowerCase() + "_above");
+			}
+			ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new de.specs.morph.Net.MapPayload("leave")));
+			ctx.waitTicks(40);
+			log("after leave " + state(sp));
 			log("done");
 		}
 	}
