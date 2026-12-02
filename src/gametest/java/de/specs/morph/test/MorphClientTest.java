@@ -132,6 +132,9 @@ public class MorphClientTest implements FabricClientGameTest {
 
 			// the maps
 			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+			sp.getServer().runCommand("effect give @a minecraft:fire_resistance infinite 0 true");
+			sp.getServer().runCommand("effect give @a minecraft:resistance infinite 255 true");
+			sp.getServer().runCommand("effect give @a minecraft:regeneration infinite 255 true");
 			for (String map : new String[] {"FARM", "AQUARIUM", "VILLAGE", "FOREST"}) {
 				ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new de.specs.morph.Net.MapPayload(map)));
 				ctx.waitTicks(60);
@@ -141,9 +144,11 @@ public class MorphClientTest implements FabricClientGameTest {
 					return p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(60), e -> e != p).size();
 				}));
 				ctx.takeScreenshot("18_map_" + map.toLowerCase());
-				sp.getServer().runCommand("tp @a ~ ~12 ~ ~ 50");
+				sp.getServer().runCommand("gamemode spectator @a");
+				sp.getServer().runCommand("execute as @a at @s run tp @s ~-14 ~14 ~-14 -45 40");
 				ctx.waitTicks(20);
 				ctx.takeScreenshot("19_map_" + map.toLowerCase() + "_above");
+				sp.getServer().runCommand("gamemode survival @a");
 			}
 			ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new de.specs.morph.Net.MapPayload("leave")));
 			ctx.waitTicks(40);
