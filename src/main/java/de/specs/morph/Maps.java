@@ -97,7 +97,8 @@ public final class Maps {
 		RandomSource random = level.getRandom();
 		int i = 0;
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-			if (!RETURNS.containsKey(p.getUUID()) || !inAnyMap(p)) {
+			// remember where they came from (only the first time, switching maps keeps the original spot)
+			if (!RETURNS.containsKey(p.getUUID())) {
 				RETURNS.put(p.getUUID(), new Return(p.level().dimension(), p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot()));
 			}
 			BlockPos s = spawns.get(i++ % spawns.size());
@@ -114,7 +115,7 @@ public final class Maps {
 
 	public static void leave(MinecraftServer server) {
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-			if (!inAnyMap(p)) continue;
+			if (!RETURNS.containsKey(p.getUUID()) && !inAnyMap(p)) continue;
 			Return r = RETURNS.remove(p.getUUID());
 			ServerLevel target = r == null ? null : server.getLevel(r.dimension());
 			if (target == null) {
