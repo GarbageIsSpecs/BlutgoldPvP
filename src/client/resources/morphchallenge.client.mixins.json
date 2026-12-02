@@ -3,6 +3,7 @@
 	"package": "de.specs.morph.mixin.client",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
+		"AvatarRendererMixin",
 		"CreeperAccessor",
 		"LevelExtractorMixin",
 		"WalkAnimationStateAccessor"

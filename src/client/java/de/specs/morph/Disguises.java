@@ -184,9 +184,12 @@ public final class Disguises {
 		mob.setSprinting(player.isSprinting());
 
 		Minecraft mc = Minecraft.getInstance();
-		if (player != mc.player) {
+		if (player != mc.player && !MorphClient.hideNames) {
 			mob.setCustomName(player.getName());
 			mob.setCustomNameVisible(!player.isShiftKeyDown());
+		} else {
+			mob.setCustomName(null);
+			mob.setCustomNameVisible(false);
 		}
 	}
 

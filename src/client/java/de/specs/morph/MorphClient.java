@@ -5,6 +5,9 @@ import org.lwjgl.sdl.SDLScancode;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
@@ -15,9 +18,14 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 
 public class MorphClient implements ClientModInitializer {
 	private static KeyMapping keyAbility;
+
+	/** Hide Names is on (set by the server, for everyone). */
+	public static boolean hideNames = false;
 
 	@Override
 	public void onInitializeClient() {
@@ -25,7 +33,19 @@ public class MorphClient implements ClientModInitializer {
 		keyAbility = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.morphchallenge.ability", InputConstants.Type.KEYBOARD, SDLScancode.SDL_SCANCODE_R, category));
 
 		ClientPlayNetworking.registerGlobalReceiver(Net.FxPayload.TYPE, (payload, context) -> Disguises.onFx(context.client(), payload.entityId(), payload.kind()));
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Disguises.clear());
+		ClientPlayNetworking.registerGlobalReceiver(Net.HideNamesPayload.TYPE, (payload, context) -> hideNames = payload.hide());
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			Disguises.clear();
+			hideNames = false;
+		});
+
+		// "Morph" button at the top right of the pause menu (Escape)
+		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+			if (screen instanceof PauseScreen pause && pause.showsPauseMenu()) {
+				Screens.getWidgets(screen).add(Button.builder(Component.literal("Morph"), b -> client.gui.setScreen(new MorphScreen(screen)))
+						.bounds(width - 66, 6, 60, 20).build());
+			}
+		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			while (keyAbility.consumeClick()) {

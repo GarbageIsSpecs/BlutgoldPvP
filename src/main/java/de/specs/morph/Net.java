@@ -36,4 +36,17 @@ public final class Net {
 			return TYPE;
 		}
 	}
+
+	/** Both directions: client asks to hide/show names; server tells everyone the current setting. */
+	public record HideNamesPayload(boolean hide) implements CustomPacketPayload {
+		public static final CustomPacketPayload.Type<HideNamesPayload> TYPE = new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(MorphMod.MOD_ID, "hide_names"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, HideNamesPayload> CODEC = StreamCodec.composite(
+				ByteBufCodecs.BOOL, HideNamesPayload::hide,
+				HideNamesPayload::new);
+
+		@Override
+		public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
 }

@@ -38,10 +38,27 @@ public class MorphMod implements ModInitializer {
 					.copyOnDeath()
 					.syncWith(ByteBufCodecs.STRING_UTF8, AttachmentSyncPredicate.all()));
 
+	/** Are name tags hidden for everyone right now? */
+	public static boolean hideNames = false;
+
 	@Override
 	public void onInitialize() {
 		PayloadTypeRegistry.serverboundPlay().register(Net.AbilityPayload.TYPE, Net.AbilityPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Net.FxPayload.TYPE, Net.FxPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Net.HideNamesPayload.TYPE, Net.HideNamesPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Net.HideNamesPayload.TYPE, Net.HideNamesPayload.CODEC);
+
+		// Hide Names (for hide & seek): one setting for the whole server, anyone can switch it
+		ServerPlayNetworking.registerGlobalReceiver(Net.HideNamesPayload.TYPE, (payload, context) -> context.server().execute(() -> {
+			hideNames = payload.hide();
+			for (ServerPlayer p : context.server().getPlayerList().getPlayers()) {
+				ServerPlayNetworking.send(p, new Net.HideNamesPayload(hideNames));
+				p.sendSystemMessage(Component.literal("§6[Morph] §f" + context.player().getName().getString()
+						+ (hideNames ? " §7hid all name tags." : " §7showed all name tags again.")));
+			}
+		}));
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+				server.execute(() -> ServerPlayNetworking.send(handler.getPlayer(), new Net.HideNamesPayload(hideNames))));
 
 		ServerPlayNetworking.registerGlobalReceiver(Net.AbilityPayload.TYPE, (payload, context) ->
 				context.server().execute(() -> Morphs.useAbility(context.player())));

@@ -115,6 +115,20 @@ public class MorphClientTest implements FabricClientGameTest {
 			ctx.waitTicks(10);
 			log("after unmorph " + state(sp));
 			ctx.takeScreenshot("15_human_again");
+			// Hide Names menu
+			ctx.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)));
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("16_pause_menu");
+			ctx.runOnClient(mc -> mc.gui.setScreen(new de.specs.morph.MorphScreen(mc.gui.screen())));
+			ctx.waitTicks(5);
+			ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new de.specs.morph.Net.HideNamesPayload(true)));
+			ctx.waitTicks(10);
+			ctx.runOnClient(mc -> mc.gui.setScreen(new de.specs.morph.MorphScreen(new net.minecraft.client.gui.screens.PauseScreen(true))));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("17_morph_menu");
+			log("hideNames server=" + sp.getServer().computeOnServer(server -> de.specs.morph.MorphMod.hideNames)
+					+ " client=" + ctx.computeOnClient(mc -> de.specs.morph.MorphClient.hideNames));
+			ctx.runOnClient(mc -> mc.gui.setScreen(null));
 			log("done");
 		}
 	}
