@@ -169,6 +169,45 @@ public class MorphClientTest implements FabricClientGameTest {
 			sp.getServer().runCommand("unmorph @a");
 			ctx.waitTicks(5);
 
+			// camouflage: zombies ignore a zombie player until it hits one
+			sp.getServer().runCommand("difficulty normal");
+			sp.getServer().runCommand("time set midnight");
+			sp.getServer().runCommand("morph zombie @a");
+			sp.getServer().runCommand("execute as @a at @s run summon zombie ~4 ~ ~ {PersistenceRequired:1b}");
+			sp.getServer().runCommand("execute as @a at @s run summon husk ~-4 ~ ~ {PersistenceRequired:1b}");
+			sp.getServer().runCommand("execute as @a at @s run summon skeleton ~ ~ ~6 {PersistenceRequired:1b}");
+			ctx.waitTicks(100);
+			log("camouflage before hit: " + sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().get(0);
+				StringBuilder b = new StringBuilder();
+				for (net.minecraft.world.entity.Mob m : p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(12))) {
+					b.append(net.minecraft.world.entity.EntityType.getKey(m.getType()).getPath()).append("->").append(m.getTarget() == p ? "PLAYER" : "none").append(" ");
+				}
+				return b.toString();
+			}));
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().get(0);
+				for (net.minecraft.world.entity.Mob m : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Zombie.class, p.getBoundingBox().inflate(12),
+						z -> z.getType() == net.minecraft.world.entity.EntityTypes.ZOMBIE)) {
+					m.hurtServer(p.level(), p.damageSources().playerAttack(p), 1.0F);
+					break;
+				}
+			});
+			ctx.waitTicks(20);
+			log("camouflage after hit: " + sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().get(0);
+				StringBuilder b = new StringBuilder();
+				for (net.minecraft.world.entity.Mob m : p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(12))) {
+					b.append(net.minecraft.world.entity.EntityType.getKey(m.getType()).getPath()).append("->").append(m.getTarget() == p ? "PLAYER" : "none").append(" ");
+				}
+				return b.toString();
+			}));
+			sp.getServer().runCommand("kill @e[type=!player]");
+			sp.getServer().runCommand("unmorph @a");
+			sp.getServer().runCommand("time set noon");
+			sp.getServer().runCommand("difficulty peaceful");
+			ctx.waitTicks(5);
+
 			// Hide Names menu
 			ctx.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)));
 			ctx.waitTicks(10);

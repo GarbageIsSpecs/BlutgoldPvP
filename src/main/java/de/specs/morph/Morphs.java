@@ -275,6 +275,11 @@ public final class Morphs {
 
 		Extras.tick(player, type);
 		if (player.tickCount % 20 == 0) {
+			// mobs of the same kind that were already chasing us lose interest
+			for (net.minecraft.world.entity.Mob mob : level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, player.getBoundingBox().inflate(32),
+					m -> m.getTarget() == player && Camouflage.hides(m, player))) {
+				mob.setTarget(null);
+			}
 			refreshEffects(player, type);
 			setFlight(player, Forms.flies(type));
 		}
@@ -322,6 +327,7 @@ public final class Morphs {
 
 	/** @return false if the damage should be cancelled. */
 	public static boolean allowDamage(LivingEntity entity, DamageSource source) {
+		if (source.getEntity() != null) Camouflage.onHurt(entity, source.getEntity());
 		if (!(entity instanceof ServerPlayer player)) return true;
 		if (source.is(DamageTypeTags.IS_EXPLOSION) && EXPLODING.contains(player.getUUID())) return false;
 		EntityType<?> type = formOf(player);
