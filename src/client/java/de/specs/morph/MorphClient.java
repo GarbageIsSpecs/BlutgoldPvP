@@ -40,6 +40,7 @@ public class MorphClient implements ClientModInitializer {
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			if (renderer instanceof EndermanRenderer enderman) {
 				helper.register(new HumanoidArmorLayer<>(enderman, EndermanArmor.create(), context.getEquipmentRenderer()));
+				helper.register(new EndermanItemLayer(enderman));
 			}
 		});
 
