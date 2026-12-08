@@ -5,6 +5,12 @@ import org.lwjgl.sdl.SDLScancode;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.entity.ArmorModelSet;
+import net.minecraft.client.renderer.entity.EndermanRenderer;
+import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
+import net.minecraft.client.renderer.entity.state.EndermanRenderState;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.network.chat.Component;
@@ -18,6 +24,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 
@@ -31,6 +38,16 @@ public class MorphClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MorphMod.MOD_ID, "main"));
 		keyAbility = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.morphchallenge.ability", InputConstants.Type.KEYBOARD, SDLScancode.SDL_SCANCODE_R, category));
+
+		// Endermen use a humanoid model but normally can't wear armour: give them the armour layer,
+		// so an Enderman player shows the armour they wear.
+		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+			if (renderer instanceof EndermanRenderer enderman) {
+				helper.register(new HumanoidArmorLayer<>(enderman,
+						ArmorModelSet.<HumanoidModel<EndermanRenderState>>bake(ModelLayers.ZOMBIE_ARMOR, context.getModelSet(), HumanoidModel::new),
+						context.getEquipmentRenderer()));
+			}
+		});
 
 		ClientPlayNetworking.registerGlobalReceiver(Net.FxPayload.TYPE, (payload, context) -> Disguises.onFx(context.client(), payload.entityId(), payload.kind()));
 		ClientPlayNetworking.registerGlobalReceiver(Net.HideNamesPayload.TYPE, (payload, context) -> hideNames = payload.hide());
