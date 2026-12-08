@@ -119,6 +119,7 @@ public class MorphClientTest implements FabricClientGameTest {
 			sp.getServer().runCommand("effect give @a minecraft:fire_resistance infinite 0 true");
 			sp.getServer().runCommand("tp @a " + home[0] + " " + (home[1] + 1) + " " + home[2] + " 0 0");
 			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().get(0).clearFire());
 			sp.getServer().runCommand("morph bat @a");
 			ctx.waitTicks(40);
 			ctx.takeScreenshot("20_bat_a");
