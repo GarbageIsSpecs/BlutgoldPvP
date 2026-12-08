@@ -142,10 +142,8 @@ public class MorphClientTest implements FabricClientGameTest {
 			ctx.waitTicks(60);
 			ctx.takeScreenshot("27b_enderman_armor");
 			sp.getServer().runCommand("execute as @a at @s run tp @s ~ ~ ~ 0 -40");
-			ctx.runOnClient(mc -> mc.options.hideGui = true);
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("27c_enderman_full");
-			ctx.runOnClient(mc -> mc.options.hideGui = false);
 			sp.getServer().runCommand("clear @a");
 
 			// villager trades can be created
