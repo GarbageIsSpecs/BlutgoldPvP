@@ -5,12 +5,8 @@ import org.lwjgl.sdl.SDLScancode;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.entity.ArmorModelSet;
 import net.minecraft.client.renderer.entity.EndermanRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
-import net.minecraft.client.renderer.entity.state.EndermanRenderState;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.network.chat.Component;
@@ -43,9 +39,7 @@ public class MorphClient implements ClientModInitializer {
 		// so an Enderman player shows the armour they wear.
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			if (renderer instanceof EndermanRenderer enderman) {
-				helper.register(new HumanoidArmorLayer<>(enderman,
-						ArmorModelSet.<HumanoidModel<EndermanRenderState>>bake(ModelLayers.ZOMBIE_ARMOR, context.getModelSet(), HumanoidModel::new),
-						context.getEquipmentRenderer()));
+				helper.register(new HumanoidArmorLayer<>(enderman, EndermanArmor.create(), context.getEquipmentRenderer()));
 			}
 		});
 

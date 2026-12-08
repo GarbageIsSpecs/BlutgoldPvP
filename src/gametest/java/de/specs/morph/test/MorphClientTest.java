@@ -139,6 +139,8 @@ public class MorphClientTest implements FabricClientGameTest {
 			morph(ctx, sp, "piglin", "25_piglin_armor");
 			morph(ctx, sp, "villager", "26_villager_item");
 			morph(ctx, sp, "enderman", "27_enderman_item");
+			ctx.waitTicks(60);
+			ctx.takeScreenshot("27b_enderman_armor");
 			sp.getServer().runCommand("clear @a");
 
 			// villager trades can be created
