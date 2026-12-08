@@ -17,6 +17,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -42,6 +44,9 @@ public final class Disguises {
 		int morphAge = -1;
 		/** Creeper fuse progress, or -1. */
 		int fuse = -1;
+		/** Run the mob's own client logic (animations)? Turned off if that ever crashes for this mob. */
+		boolean tickable = true;
+		boolean wasSwinging = false;
 
 		Disguise(EntityType<?> type, LivingEntity mob) {
 			this.type = type;
@@ -100,6 +105,17 @@ public final class Disguises {
 			}
 			if (changed) d.morphAge = 0;
 			copy(player, d, false);
+			// let Minecraft run the mob's own client logic: that drives all its animations
+			// (bat wings, chicken flapping, bee wings, axolotl, frog, camel, ...)
+			if (d.tickable) {
+				try {
+					d.mob.tick();
+				} catch (Throwable t) {
+					d.tickable = false;
+				}
+				copy(player, d, false); // put it back exactly where the player is
+			}
+			copyEquipment(player, d);
 
 			if (d.morphAge >= 0) {
 				if (d.morphAge < MORPH_TICKS) spiral(mc, player, d.morphAge);
@@ -146,6 +162,20 @@ public final class Disguises {
 			// can't show this mob, the player stays visible
 		}
 		return null;
+	}
+
+	/** Armour and held items show on the mob (zombies, skeletons, piglins, ... show armour; most mobs show held items). */
+	private static void copyEquipment(AbstractClientPlayer player, Disguise d) {
+		for (EquipmentSlot slot : EquipmentSlot.VALUES) {
+			if (slot == EquipmentSlot.BODY || slot == EquipmentSlot.SADDLE) continue;
+			ItemStack want = player.getItemBySlot(slot);
+			if (!ItemStack.matches(want, d.mob.getItemBySlot(slot))) d.mob.setItemSlot(slot, want.copy());
+		}
+		// arm swing when the player hits or uses something
+		boolean swinging = player.isSwinging();
+		LivingEntity.SwingDescription swing = player.getCurrentSwing();
+		if (swinging && !d.wasSwinging && swing != null) d.mob.swing(swing.hand(), swing.animation(), false);
+		d.wasSwinging = swinging;
 	}
 
 	/** Make the fake mob stand exactly where the player is and move like the player. */

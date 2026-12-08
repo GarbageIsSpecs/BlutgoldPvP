@@ -115,6 +115,54 @@ public class MorphClientTest implements FabricClientGameTest {
 			ctx.waitTicks(10);
 			log("after unmorph " + state(sp));
 			ctx.takeScreenshot("15_human_again");
+			// animations: bat wings flap (two frames)
+			sp.getServer().runCommand("effect give @a minecraft:fire_resistance infinite 0 true");
+			sp.getServer().runCommand("tp @a " + home[0] + " " + (home[1] + 1) + " " + home[2] + " 0 0");
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			sp.getServer().runCommand("morph bat @a");
+			ctx.waitTicks(40);
+			ctx.takeScreenshot("20_bat_a");
+			ctx.waitTicks(3);
+			ctx.takeScreenshot("20_bat_b");
+			morph(ctx, sp, "bee", "21_bee");
+			morph(ctx, sp, "axolotl", "22_axolotl");
+
+			// armour + held item on a humanoid mob
+			sp.getServer().runCommand("item replace entity @a armor.head with minecraft:diamond_helmet");
+			sp.getServer().runCommand("item replace entity @a armor.chest with minecraft:golden_chestplate");
+			sp.getServer().runCommand("item replace entity @a armor.legs with minecraft:iron_leggings");
+			sp.getServer().runCommand("item replace entity @a armor.feet with minecraft:diamond_boots");
+			sp.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:diamond_sword");
+			morph(ctx, sp, "zombie", "23_zombie_armor");
+			morph(ctx, sp, "skeleton", "24_skeleton_armor");
+			morph(ctx, sp, "piglin", "25_piglin_armor");
+			morph(ctx, sp, "villager", "26_villager_item");
+			morph(ctx, sp, "enderman", "27_enderman_item");
+			sp.getServer().runCommand("clear @a");
+
+			// villager trades can be created
+			log("villager trades=" + sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().get(0);
+				net.minecraft.world.entity.npc.villager.Villager v = net.minecraft.world.entity.EntityTypes.VILLAGER.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.LOAD);
+				v.setVillagerData(v.getVillagerData().withProfession(p.level().registryAccess(), net.minecraft.world.entity.npc.villager.VillagerProfession.LIBRARIAN).withLevel(1));
+				v.setPos(p.getX(), p.getY(), p.getZ());
+				return String.valueOf(v.getOffers().size());
+			}));
+
+			// sheep eats grass
+			sp.getServer().runCommand("setblock " + home[0] + " " + (home[1] - 1) + " " + (home[2] + 6) + " minecraft:grass_block");
+			sp.getServer().runCommand("tp @a " + home[0] + ".5 " + home[1] + " " + (home[2] + 6) + ".5");
+			sp.getServer().runCommand("morph sheep @a");
+			ctx.waitTicks(10);
+			sp.getServer().runOnServer(server -> Morphs.useAbility(server.getPlayerList().getPlayers().get(0)));
+			ctx.waitTicks(5);
+			log("sheep ate grass: block below=" + sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().get(0);
+				return p.level().getBlockState(p.blockPosition().below()).getBlock().toString();
+			}));
+			sp.getServer().runCommand("unmorph @a");
+			ctx.waitTicks(5);
+
 			// Hide Names menu
 			ctx.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)));
 			ctx.waitTicks(10);

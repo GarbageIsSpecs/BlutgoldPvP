@@ -273,6 +273,7 @@ public final class Morphs {
 		ServerLevel level = player.level();
 		UUID uuid = player.getUUID();
 
+		Extras.tick(player, type);
 		if (player.tickCount % 20 == 0) {
 			refreshEffects(player, type);
 			setFlight(player, Forms.flies(type));
@@ -440,6 +441,9 @@ public final class Morphs {
 				RAMMING.put(player.getUUID(), 12);
 				level.playSound(null, px, py, pz, SoundEvents.GOAT_PREPARE_RAM, SoundSource.PLAYERS, 1.0F, 1.0F);
 			}
+			case EAT_GRASS -> Extras.eatGrass(player);
+			case INK -> Extras.ink(player);
+			case LEVITATE -> Extras.levitate(player);
 			case NONE -> {}
 		}
 	}
@@ -534,6 +538,7 @@ public final class Morphs {
 	}
 
 	public static void forget(UUID uuid) {
+		Extras.forget(uuid);
 		COOLDOWN_UNTIL.remove(uuid);
 		FUSE.remove(uuid);
 		DRY_TICKS.remove(uuid);

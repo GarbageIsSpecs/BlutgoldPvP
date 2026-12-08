@@ -25,7 +25,10 @@ public final class Forms {
 		FANGS("Evoker fangs"),
 		WIND_CHARGE("Wind charge"),
 		TOSS("Toss mobs into the air"),
-		RAM("Ram");
+		RAM("Ram"),
+		EAT_GRASS("Eat grass"),
+		INK("Squirt ink"),
+		LEVITATE("Make the mob you look at float");
 
 		public final String label;
 
@@ -108,7 +111,11 @@ public final class Forms {
 			Map.entry(EntityTypes.STRAY, Ability.ARROW),
 			Map.entry(EntityTypes.BOGGED, Ability.ARROW),
 			Map.entry(EntityTypes.PARCHED, Ability.ARROW),
-			Map.entry(EntityTypes.PILLAGER, Ability.ARROW));
+			Map.entry(EntityTypes.PILLAGER, Ability.ARROW),
+			Map.entry(EntityTypes.SHEEP, Ability.EAT_GRASS),
+			Map.entry(EntityTypes.SQUID, Ability.INK),
+			Map.entry(EntityTypes.GLOW_SQUID, Ability.INK),
+			Map.entry(EntityTypes.SHULKER, Ability.LEVITATE));
 
 	/** Cooldown in ticks (20 ticks = 1 second). */
 	public static int cooldown(Ability ability) {
@@ -121,6 +128,9 @@ public final class Forms {
 			case SONIC_BOOM -> 60;
 			case WIND_CHARGE -> 10;
 			case RAM -> 30;
+			case EAT_GRASS -> 20;
+			case INK -> 100;
+			case LEVITATE -> 40;
 			case NONE -> 0;
 		};
 	}
