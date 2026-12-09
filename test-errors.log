@@ -1,0 +1,65 @@
+[14:22:57] [Render thread/ERROR] (Minecraft) Illegal option value 0 for Anisotropic Filtering
+[14:22:57] [Render thread/ERROR] (Minecraft) Failed to create backend OpenGL
+com.mojang.renderpearl.api.device.BackendCreationException: Failed to create window for OpenGL context: Couldn't find matching GLX visual
+	at knot//net.minecraft.client.Minecraft.<init>(Minecraft.java:533)
+	at knot//net.minecraft.client.main.Main.main(Main.java:278)
+[14:22:58] [Download-2/INFO] (Minecraft) Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC
+[14:22:58] [Render thread/ERROR] (Minecraft) Error while loading the narrator
+com.mojang.text2speech.Narrator$InitializeException: Failed to load library flite
+	at knot//net.minecraft.client.GameNarrator.<init>(GameNarrator.java:20)
+	at knot//net.minecraft.client.Minecraft.<init>(Minecraft.java:740)
+	at knot//net.minecraft.client.main.Main.main(Main.java:278)
+Caused by: java.lang.UnsatisfiedLinkError: Unable to load library 'flite':
+	Suppressed: java.io.IOException: Native library (linux-x86-64/libflite.so) not found in resource path (/home/runner/work/BlutgoldPvP/BlutgoldPvP/build/classes/java/gametest:/home/runner/work/BlutgoldPvP/BlutgoldPvP/build/resources/gametest:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricm
+[14:23:00] [Render thread/ERROR] (Minecraft) Error starting SoundSystem. Turning off sounds & music
+java.lang.IllegalStateException: Failed to open OpenAL device
+	at knot//net.minecraft.client.sounds.SoundEngine.loadLibrary(SoundEngine.java:121)
+	at knot//net.minecraft.client.sounds.SoundEngine.reload(SoundEngine.java:110)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:122)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:41)
+	at knot//net.minecraft.server.packs.resources.SimplePreparableReloadListener.lambda$reload$1(SimplePreparableReloadListener.java:15)
+	at knot//net.minecraft.server.packs.resources.SimpleReloadInstance.lambda$prepareTasks$3(SimpleReloadInstance.java:59)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.doRunTask(BlockableEventLoop.java:173)
+	at knot//net.minecraft.util.thread.ReentrantBlockableEventLoop.doRunTask(ReentrantBlockableEventLoop.java:23)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.pollTask(BlockableEventLoop.java:147)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.runAllTasks(BlockableEventLoop.java:127)
+	at knot//net.minecraft.client.Minecraft.runTick(Minecraft.java:1240)
+	at knot//net.minecraft.client.Minecraft.run$mixinextras$wrapped$270(Minecraft.java:967)
+	at knot//net.minecraft.client.Minecraft.mixinextras$bridge$run$mixinextras$wrapped$270$271(Minecraft.java)
+	at knot//net.minecraft.client.Minecraft.wrapMethod$beo000$fabric-client-gametest-api-v1$onRun(Minecraft.java:6228)
+	at knot//net.minecraft.client.Minecraft.run(Minecraft.java)
+	at knot//net.minecraft.client.main.Main.main(Main.java:292)
+[14:23:01] [Download-2/INFO] (Minecraft) Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC
+[14:23:10] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST start form=human hp=20.0/20.0 scale=1.0 speed=0.10000000149011612 dmg=1.0 mayfly=false pos=0, -60, 0 alive=true
+[14:23:12] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST after kill form=minecraft:cow hp=10.0/10.0 scale=0.7777777645323012 speed=0.08000000238418581 dmg=1.0 mayfly=false pos=0, -60, 0 alive=true
+[14:23:14] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST enderman -> form=minecraft:enderman hp=40.0/40.0 scale=1.6111111640930176 speed=0.12000000178813934 dmg=7.0 mayfly=false pos=0, -60, 0 alive=true clientForm=entity.minecraft.enderman
+[14:23:14] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST after teleport form=minecraft:enderman hp=40.0/40.0 scale=1.6111111640930176 speed=0.12000000178813934 dmg=7.0 mayfly=false pos=0, -60, 2 alive=true
+[14:23:16] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST iron_golem -> form=minecraft:iron_golem hp=100.0/100.0 scale=1.5000000264909532 speed=0.0800000011920929 dmg=15.0 mayfly=false pos=0, -60, 0 alive=true clientForm=entity.minecraft.iron_golem
+[14:23:17] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST parrot -> form=minecraft:parrot hp=6.0/6.0 scale=0.4999999867545234 speed=0.08000000238418581 dmg=3.0 mayfly=true pos=0, -60, 0 alive=true clientForm=entity.minecraft.parrot
+[14:23:19] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST chicken -> form=minecraft:chicken hp=4.0/4.0 scale=0.3888888822661506 speed=0.10000000149011612 dmg=1.0 mayfly=false pos=0, -60, 0 alive=true clientForm=entity.minecraft.chicken
+[14:23:20] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST spider -> form=minecraft:spider hp=16.0/16.0 scale=0.4999999867545234 speed=0.12000000178813934 dmg=2.0 mayfly=false pos=0, -60, 0 alive=true clientForm=entity.minecraft.spider
+[14:23:22] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST ghast -> form=minecraft:ghast hp=10.0/10.0 scale=2.2222222222222223 speed=0.13000000193715097 dmg=1.0 mayfly=true pos=0, -60, 0 alive=true clientForm=entity.minecraft.ghast
+[14:23:23] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST warden -> form=minecraft:warden hp=200.0/200.0 scale=1.6111111640930176 speed=0.09000000134110452 dmg=30.0 mayfly=false pos=0, -60, 0 alive=true clientForm=entity.minecraft.warden
+[14:23:25] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST ender_dragon -> form=minecraft:ender_dragon hp=200.0/200.0 scale=4.0 speed=0.13000000193715097 dmg=1.0 mayfly=true pos=0, -60, 0 alive=true clientForm=entity.minecraft.ender_dragon
+[14:23:26] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST creeper -> form=minecraft:creeper hp=20.0/20.0 scale=0.9444444709353976 speed=0.10000000149011612 dmg=2.0 mayfly=false pos=0, -60, 0 alive=true clientForm=entity.minecraft.creeper
+[14:23:29] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST after explosion form=minecraft:tadpole hp=6.0/6.0 scale=0.19999999999999996 speed=0.04000000059604645 dmg=1.0 mayfly=false pos=0, -63, 0 alive=true
+[14:23:33] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST after respawn form=minecraft:zombie hp=19.0/20.0 scale=1.0833333598242865 speed=0.09200000303983691 dmg=3.0 mayfly=false pos=0, -63, 0 alive=true
+[14:23:34] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST after unmorph form=human hp=19.5/20.0 scale=1.0 speed=0.10000000149011612 dmg=1.0 mayfly=false pos=0, -63, 0 alive=true
+[14:23:38] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST bee -> form=minecraft:bee hp=10.0/10.0 scale=0.2777777777777778 speed=0.120000006556511 dmg=2.0 mayfly=true pos=0, -63, 0 alive=true clientForm=entity.minecraft.bee
+[14:23:39] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST axolotl -> form=minecraft:axolotl hp=14.0/14.0 scale=0.23333332604832124 speed=0.13000000193715097 dmg=2.0 mayfly=false pos=0, -63, 0 alive=true clientForm=entity.minecraft.axolotl
+[14:23:41] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST zombie -> form=minecraft:zombie hp=20.0/20.0 scale=1.0833333598242865 speed=0.09200000303983691 dmg=9.0 mayfly=false pos=0, -63, 0 alive=true clientForm=entity.minecraft.zombie
+[14:23:42] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST skeleton -> form=minecraft:skeleton hp=20.0/20.0 scale=1.1055555608537462 speed=0.10000000149011612 dmg=8.0 mayfly=false pos=0, -63, 0 alive=true clientForm=entity.minecraft.skeleton
+[14:23:44] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST piglin -> form=minecraft:piglin hp=16.0/16.0 scale=1.0833333598242865 speed=0.13000000193715097 dmg=11.0 mayfly=false pos=0, -63, 0 alive=true clientForm=entity.minecraft.piglin
+[14:23:45] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST villager -> form=minecraft:villager hp=20.0/20.0 scale=1.0833333598242865 speed=0.13000000193715097 dmg=7.0 mayfly=false pos=0, -63, 0 alive=true clientForm=entity.minecraft.villager
+[14:23:47] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST enderman -> form=minecraft:enderman hp=40.0/40.0 scale=1.6111111640930176 speed=0.12000000178813934 dmg=13.0 mayfly=false pos=0, -63, 0 alive=true clientForm=entity.minecraft.enderman
+[14:23:51] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST villager trades=2
+[14:23:51] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST sheep ate grass: block below=Block{minecraft:dirt}
+[14:23:56] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST camouflage before hit: husk->none zombie->none skeleton->PLAYER 
+[14:23:57] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST camouflage after hit: husk->none zombie->PLAYER skeleton->PLAYER 
+[14:23:59] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST hideNames server=true client=true
+[14:24:04] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST map FARM form=human hp=20.0/20.0 scale=1.0 speed=0.10000000149011612 dmg=1.0 mayfly=false pos=30029, 233, 30029 alive=true mobs=42
+[14:24:13] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST map AQUARIUM form=human hp=20.0/20.0 scale=1.0 speed=0.10000000149011612 dmg=1.0 mayfly=false pos=30276, 230, 30031 alive=true mobs=60
+[14:24:24] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST map VILLAGE form=human hp=20.0/20.0 scale=1.0 speed=0.10000000149011612 dmg=1.0 mayfly=false pos=30536, 234, 30030 alive=true mobs=26
+[14:24:32] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST map FOREST form=human hp=20.0/20.0 scale=1.0 speed=0.10000000149011612 dmg=1.0 mayfly=false pos=30794, 231, 30032 alive=true mobs=28
+[14:24:38] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST after leave form=human hp=20.0/20.0 scale=1.0 speed=0.10000000149011612 dmg=1.0 mayfly=false pos=0, -62, 2 alive=true
+[14:24:38] [Test thread/INFO] (Minecraft) [STDOUT]: MORPH-TEST done
