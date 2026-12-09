@@ -416,19 +416,22 @@ public final class Maps {
 			set(x, g + height + 1, z, leaves(Blocks.BIRCH_LEAVES));
 		}
 
+		/** Spruce: a cone of leaves from bottom to top, the trunk hidden inside. */
 		void spruce(int x, int z, int height) {
 			int g = ground(x, z);
-			for (int dy = 0; dy < height; dy++) set(x, g + dy, z, Blocks.SPRUCE_LOG);
+			for (int dy = 0; dy < height - 1; dy++) set(x, g + dy, z, Blocks.SPRUCE_LOG);
 			BlockState leaf = leaves(Blocks.SPRUCE_LEAVES);
 			for (int dy = 2; dy <= height; dy++) {
-				int rad = Math.max(0, 3 - (dy - 2) / 2);
-				if ((dy & 1) == 1) rad = Math.max(0, rad - 1);
+				double frac = (dy - 2) / (double) Math.max(1, height - 2);
+				int rad = (int) Math.round(3.0 * (1.0 - frac));
+				if ((dy & 1) == 1 && rad > 1) rad--;
 				for (int ox = -rad; ox <= rad; ox++)
 					for (int oz = -rad; oz <= rad; oz++) {
-						if (ox * ox + oz * oz > rad * rad + 1 || (ox == 0 && oz == 0)) continue;
+						if (ox * ox + oz * oz > rad * rad + 1) continue;
 						if (air(x + ox, g + dy, z + oz)) set(x + ox, g + dy, z + oz, leaf);
 					}
 			}
+			set(x, g + height - 1, z, leaf);
 			set(x, g + height, z, leaf);
 			set(x, g + height + 1, z, leaf);
 		}

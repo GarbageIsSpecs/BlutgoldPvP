@@ -130,7 +130,8 @@ final class ForestMap {
 		b.spawn(EntityTypes.PIG, 5, 2, 2, 61, 61);
 		b.spawn(EntityTypes.COW, 4, 2, 2, 61, 61);
 		b.spawn(EntityTypes.FROG, 5, 38, 38, 52, 51);
-		return List.of(b.at(bx - 5, bz), b.at(bx + 5, bz + 1), b.at(bx - 5, bz + 1), b.at(bx + 5, bz));
+		int bridgeY = Math.max(1, b.ground(bx, bz));
+		return List.of(b.at(bx - 1, bridgeY, bz), b.at(bx + 1, bridgeY, bz + 1), b.at(bx, bridgeY, bz), b.at(bx, bridgeY, bz + 1));
 	}
 
 	/** Remains of an old stone hut: broken mossy walls, a campfire and a chest. */
