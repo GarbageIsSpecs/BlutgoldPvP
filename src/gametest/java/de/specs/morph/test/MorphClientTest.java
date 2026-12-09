@@ -228,19 +228,35 @@ public class MorphClientTest implements FabricClientGameTest {
 			sp.getServer().runCommand("effect give @a minecraft:fire_resistance infinite 0 true");
 			sp.getServer().runCommand("effect give @a minecraft:resistance infinite 255 true");
 			sp.getServer().runCommand("effect give @a minecraft:regeneration infinite 255 true");
-			for (String map : new String[] {"FARM", "AQUARIUM", "VILLAGE", "FOREST"}) {
+			String[] maps = {"FARM", "AQUARIUM", "VILLAGE", "FOREST"};
+			for (int mi = 0; mi < maps.length; mi++) {
+				String map = maps[mi];
+				int mx = 30000 + mi * 256;
 				ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new de.specs.morph.Net.MapPayload(map)));
-				ctx.waitTicks(60);
+				ctx.waitTicks(80);
 				sp.getConnection().waitForChunksRender();
 				log("map " + map + " " + state(sp) + " mobs=" + sp.getServer().computeOnServer(server -> {
 					ServerPlayer p = server.getPlayerList().getPlayers().get(0);
-					return p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(60), e -> e != p).size();
+					return p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(80), e -> e != p).size();
 				}));
 				ctx.takeScreenshot("18_map_" + map.toLowerCase());
 				sp.getServer().runCommand("gamemode spectator @a");
-				sp.getServer().runCommand("execute as @a at @s run tp @s ~-14 ~14 ~-14 -45 40");
-				ctx.waitTicks(20);
+				sp.getServer().runCommand("tp @a " + (mx - 8) + " " + (230 + 26) + " " + (30000 - 8) + " -45 32");
+				ctx.waitTicks(40);
+				sp.getConnection().waitForChunksRender();
 				ctx.takeScreenshot("19_map_" + map.toLowerCase() + "_above");
+				sp.getServer().runCommand("tp @a " + (mx + 72) + " " + (230 + 20) + " " + (30000 + 72) + " 135 25");
+				ctx.waitTicks(30);
+				sp.getConnection().waitForChunksRender();
+				ctx.takeScreenshot("19_map_" + map.toLowerCase() + "_above2");
+				if (map.equals("AQUARIUM")) {
+					sp.getServer().runCommand("tp @a " + (mx + 20) + " " + (230 + 1) + " " + (30000 + 31) + " -90 -10");
+					ctx.waitTicks(30);
+					ctx.takeScreenshot("19_map_aquarium_tunnel");
+					sp.getServer().runCommand("tp @a " + (mx + 3) + " " + (230 + 4) + " " + (30000 + 12) + " -60 5");
+					ctx.waitTicks(30);
+					ctx.takeScreenshot("19_map_aquarium_glass");
+				}
 				sp.getServer().runCommand("gamemode survival @a");
 			}
 			ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new de.specs.morph.Net.MapPayload("leave")));

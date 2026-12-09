@@ -1,6 +1,5 @@
 package de.specs.morph;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,13 +13,13 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -28,12 +27,19 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 
 /**
  * Hide & seek maps. Each map is built high up in the sky, far away from the normal world,
  * inside an invisible barrier box so nobody (and no animal) can leave.
+ *
+ * Building ideas used: hilly terrain instead of flat ground, mixed materials for texture
+ * (cobble / stone / andesite / mossy), log frames, stair roofs with overhangs, chimneys with smoke,
+ * flower boxes, lanterns, gravel paths that follow the ground, scarecrows, a fountain on the plaza,
+ * and an aquarium with a glass tunnel, colour-grouped coral reefs, a kelp forest and a shipwreck.
  */
 public final class Maps {
 	private Maps() {}
@@ -49,9 +55,10 @@ public final class Maps {
 	}
 
 	/** Size of every map (inside the barrier box). */
-	private static final int SIZE = 48;
-	private static final int Y = 230;
-	private static final int HEIGHT = 22;
+	static final int SIZE = 64;
+	static final int Y = 230;
+	static final int HEIGHT = 30;
+	static final int DEPTH = 7;
 
 	private record Return(ResourceKey<Level> dimension, double x, double y, double z, float yRot, float xRot) {}
 
@@ -79,21 +86,20 @@ public final class Maps {
 			}
 		}
 
-		// remove animals left over from a previous round
-		AABB area = new AABB(x0 - 2, Y - 3, z0 - 2, x0 + SIZE + 2, Y + HEIGHT + 2, z0 + SIZE + 2);
+		// remove animals and items left over from a previous round
+		AABB area = new AABB(x0 - 2, Y - DEPTH - 2, z0 - 2, x0 + SIZE + 2, Y + HEIGHT + 2, z0 + SIZE + 2);
 		for (Entity e : level.getEntitiesOfClass(Entity.class, area, e -> !(e instanceof ServerPlayer))) e.discard();
 
-		Builder b = new Builder(level, x0, Y, z0);
+		Builder b = new Builder(level, x0, Y, z0, map.ordinal() * 7919L + 12345L);
 		b.clear();
 		b.shell();
 		List<BlockPos> spawns = switch (map) {
-			case FARM -> b.farm();
-			case AQUARIUM -> b.aquarium();
-			case VILLAGE -> b.village();
-			case FOREST -> b.forest();
+			case FARM -> new FarmMap(b).build();
+			case AQUARIUM -> new AquariumMap(b).build();
+			case VILLAGE -> new VillageMap(b).build();
+			case FOREST -> new ForestMap(b).build();
 		};
 
-		// everyone joins, names get hidden
 		RandomSource random = level.getRandom();
 		int i = 0;
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -133,7 +139,7 @@ public final class Maps {
 
 	public static boolean inAnyMap(ServerPlayer p) {
 		if (p.level().dimension() != Level.OVERWORLD) return false;
-		if (p.getY() < Y - 10 || p.getZ() < ORIGIN_Z - 10 || p.getZ() > ORIGIN_Z + SIZE + 10) return false;
+		if (p.getY() < Y - 20 || p.getZ() < ORIGIN_Z - 10 || p.getZ() > ORIGIN_Z + SIZE + 10) return false;
 		for (GameMap m : GameMap.values()) {
 			int x0 = originX(m);
 			if (p.getX() > x0 - 10 && p.getX() < x0 + SIZE + 10) return true;
@@ -152,25 +158,62 @@ public final class Maps {
 		}
 	}
 
-	// ------------------------------------------------------------------ building
+	// ================================================================== building tools
 
-	private static final class Builder {
+	/** A wood/stone style for houses. */
+	record Palette(Block log, Block strippedLog, Block planks, Block stairs, Block slab, Block roofStairs, Block roofSlab,
+			Block trapdoor, Block door, Block fence, Block leaves) {
+		static final Palette OAK = new Palette(Blocks.OAK_LOG, Blocks.STRIPPED_OAK_LOG, Blocks.OAK_PLANKS, Blocks.OAK_STAIRS, Blocks.OAK_SLAB,
+				Blocks.SPRUCE_STAIRS, Blocks.SPRUCE_SLAB, Blocks.SPRUCE_TRAPDOOR, Blocks.OAK_DOOR, Blocks.OAK_FENCE, Blocks.FLOWERING_AZALEA_LEAVES);
+		static final Palette SPRUCE = new Palette(Blocks.SPRUCE_LOG, Blocks.STRIPPED_SPRUCE_LOG, Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_STAIRS, Blocks.SPRUCE_SLAB,
+				Blocks.DARK_OAK_STAIRS, Blocks.DARK_OAK_SLAB, Blocks.SPRUCE_TRAPDOOR, Blocks.SPRUCE_DOOR, Blocks.SPRUCE_FENCE, Blocks.AZALEA_LEAVES);
+		static final Palette BIRCH = new Palette(Blocks.STRIPPED_SPRUCE_LOG, Blocks.STRIPPED_BIRCH_LOG, Blocks.BIRCH_PLANKS, Blocks.BIRCH_STAIRS, Blocks.BIRCH_SLAB,
+				Blocks.SPRUCE_STAIRS, Blocks.SPRUCE_SLAB, Blocks.BIRCH_TRAPDOOR, Blocks.BIRCH_DOOR, Blocks.BIRCH_FENCE, Blocks.FLOWERING_AZALEA_LEAVES);
+		static final Palette DARK = new Palette(Blocks.DARK_OAK_LOG, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.DARK_OAK_PLANKS, Blocks.DARK_OAK_STAIRS, Blocks.DARK_OAK_SLAB,
+				Blocks.DARK_OAK_STAIRS, Blocks.DARK_OAK_SLAB, Blocks.DARK_OAK_TRAPDOOR, Blocks.DARK_OAK_DOOR, Blocks.DARK_OAK_FENCE, Blocks.AZALEA_LEAVES);
+		static final Palette BARN = new Palette(Blocks.DARK_OAK_LOG, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.MANGROVE_PLANKS, Blocks.MANGROVE_STAIRS, Blocks.SPRUCE_SLAB,
+				Blocks.DARK_OAK_STAIRS, Blocks.DARK_OAK_SLAB, Blocks.SPRUCE_TRAPDOOR, Blocks.SPRUCE_DOOR, Blocks.SPRUCE_FENCE, Blocks.AZALEA_LEAVES);
+	}
+
+	static final class Builder {
 		final ServerLevel level;
 		final int x0, y, z0;
 		final RandomSource random;
 		final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		/** Height of the ground top block (relative to Y) for each column. */
+		final int[][] h = new int[SIZE][SIZE];
+		final long seed;
 
-		Builder(ServerLevel level, int x0, int y, int z0) {
+		Builder(ServerLevel level, int x0, int y, int z0, long seed) {
 			this.level = level;
 			this.x0 = x0;
 			this.y = y;
 			this.z0 = z0;
-			this.random = RandomSource.create(x0);
+			this.seed = seed;
+			this.random = RandomSource.create(seed);
 		}
 
-		/** Place a block, x/z relative to the map corner, y relative to the floor (0 = standing height). */
+		// ------------------------------------------------------------ basic block placing
+
+		BlockState s(Block b) {
+			return b.defaultBlockState();
+		}
+
 		void set(int x, int dy, int z, BlockState state) {
+			if (x < 0 || z < 0 || x >= SIZE || z >= SIZE) return;
 			this.level.setBlock(this.pos.set(this.x0 + x, this.y + dy, this.z0 + z), state, Block.UPDATE_ALL);
+		}
+
+		void set(int x, int dy, int z, Block b) {
+			set(x, dy, z, s(b));
+		}
+
+		BlockState get(int x, int dy, int z) {
+			return this.level.getBlockState(this.pos.set(this.x0 + x, this.y + dy, this.z0 + z));
+		}
+
+		boolean air(int x, int dy, int z) {
+			return get(x, dy, z).isAir();
 		}
 
 		void fill(int x1, int y1, int z1, int x2, int y2, int z2, BlockState state) {
@@ -179,18 +222,60 @@ public final class Maps {
 					for (int z = Math.min(z1, z2); z <= Math.max(z1, z2); z++) set(x, dy, z, state);
 		}
 
-		/** Walls only (no floor or roof). */
-		void walls(int x1, int y1, int z1, int x2, int y2, int z2, BlockState state) {
-			fill(x1, y1, z1, x2, y2, z1, state);
-			fill(x1, y1, z2, x2, y2, z2, state);
-			fill(x1, y1, z1, x1, y2, z2, state);
-			fill(x2, y1, z1, x2, y2, z2, state);
+		void fill(int x1, int y1, int z1, int x2, int y2, int z2, Block b) {
+			fill(x1, y1, z1, x2, y2, z2, s(b));
 		}
 
+		BlockState stairs(Block b, Direction facing, boolean upsideDown) {
+			return s(b).setValue(BlockStateProperties.HORIZONTAL_FACING, facing).setValue(BlockStateProperties.HALF, upsideDown ? Half.TOP : Half.BOTTOM);
+		}
+
+		BlockState slab(Block b, boolean top) {
+			return s(b).setValue(BlockStateProperties.SLAB_TYPE, top ? SlabType.TOP : SlabType.BOTTOM);
+		}
+
+		BlockState log(Block b, Direction.Axis axis) {
+			return s(b).setValue(BlockStateProperties.AXIS, axis);
+		}
+
+		BlockState leaves(Block b) {
+			return s(b).setValue(BlockStateProperties.PERSISTENT, true);
+		}
+
+		/** Open trapdoor stuck to a wall, e.g. a flower box front. */
+		BlockState shutter(Block b, Direction facing) {
+			return s(b).setValue(BlockStateProperties.HORIZONTAL_FACING, facing).setValue(BlockStateProperties.OPEN, true);
+		}
+
+		void tallPlant(int x, int dy, int z, Block b) {
+			if (!air(x, dy, z) || !air(x, dy + 1, z)) return;
+			set(x, dy, z, s(b).setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER));
+			set(x, dy + 1, z, s(b).setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+		}
+
+		/** Mixed stone for texture. */
+		BlockState stoneMix() {
+			int r = this.random.nextInt(10);
+			return s(r < 4 ? Blocks.COBBLESTONE : r < 6 ? Blocks.MOSSY_COBBLESTONE : r < 8 ? Blocks.ANDESITE : Blocks.STONE);
+		}
+
+		BlockState brickMix() {
+			int r = this.random.nextInt(10);
+			return s(r < 6 ? Blocks.STONE_BRICKS : r < 8 ? Blocks.MOSSY_STONE_BRICKS : Blocks.CRACKED_STONE_BRICKS);
+		}
+
+		Block flower() {
+			Block[] f = {Blocks.POPPY, Blocks.DANDELION, Blocks.CORNFLOWER, Blocks.OXEYE_DAISY, Blocks.ALLIUM, Blocks.RED_TULIP, Blocks.PINK_TULIP,
+					Blocks.AZURE_BLUET, Blocks.BLUE_ORCHID};
+			return f[this.random.nextInt(f.length)];
+		}
+
+		// ------------------------------------------------------------ the box around the map
+
 		void clear() {
-			BlockState air = Blocks.AIR.defaultBlockState();
+			BlockState air = s(Blocks.AIR);
 			for (int x = -2; x <= SIZE + 1; x++)
-				for (int dy = -3; dy <= HEIGHT + 1; dy++)
+				for (int dy = -DEPTH - 2; dy <= HEIGHT + 1; dy++)
 					for (int z = -2; z <= SIZE + 1; z++) {
 						this.pos.set(this.x0 + x, this.y + dy, this.z0 + z);
 						if (!this.level.getBlockState(this.pos).isAir()) this.level.setBlock(this.pos, air, Block.UPDATE_CLIENTS);
@@ -199,271 +284,443 @@ public final class Maps {
 
 		/** Invisible barrier box around the map. */
 		void shell() {
-			BlockState barrier = Blocks.BARRIER.defaultBlockState();
-			walls(-1, -2, -1, SIZE, HEIGHT, SIZE, barrier);
-			fill(-1, HEIGHT, -1, SIZE, HEIGHT, SIZE, barrier);
-			fill(-1, -3, -1, SIZE, -3, SIZE, barrier);
+			BlockState barrier = s(Blocks.BARRIER);
+			for (int x = -1; x <= SIZE; x++)
+				for (int dy = -DEPTH - 1; dy <= HEIGHT; dy++) {
+					raw(x, dy, -1, barrier);
+					raw(x, dy, SIZE, barrier);
+				}
+			for (int z = -1; z <= SIZE; z++)
+				for (int dy = -DEPTH - 1; dy <= HEIGHT; dy++) {
+					raw(-1, dy, z, barrier);
+					raw(SIZE, dy, z, barrier);
+				}
+			for (int x = -1; x <= SIZE; x++)
+				for (int z = -1; z <= SIZE; z++) {
+					raw(x, HEIGHT, z, barrier);
+					raw(x, -DEPTH - 1, z, barrier);
+				}
 		}
 
-		void floor(BlockState top) {
-			fill(0, -2, 0, SIZE - 1, -2, SIZE - 1, Blocks.DIRT.defaultBlockState());
-			fill(0, -1, 0, SIZE - 1, -1, SIZE - 1, top);
+		/** Place without the inside-map check (for the barrier box). */
+		void raw(int x, int dy, int z, BlockState state) {
+			this.level.setBlock(this.pos.set(this.x0 + x, this.y + dy, this.z0 + z), state, Block.UPDATE_CLIENTS);
 		}
 
-		BlockState fence() {
-			return Blocks.OAK_FENCE.defaultBlockState();
+		// ------------------------------------------------------------ terrain
+
+		private double hash(int x, int z, int octave) {
+			long n = x * 374761393L + z * 668265263L + octave * 2147483647L + this.seed * 1442695040888963407L;
+			n = (n ^ (n >> 13)) * 1274126177L;
+			return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0;
 		}
 
-		void spawn(EntityType<?> type, int count, int x1, int z1, int x2, int z2, int dy) {
-			for (int i = 0; i < count; i++) {
-				int x = x1 + this.random.nextInt(Math.max(1, x2 - x1 + 1));
-				int z = z1 + this.random.nextInt(Math.max(1, z2 - z1 + 1));
-				Entity e = type.spawn(this.level, new BlockPos(this.x0 + x, this.y + dy, this.z0 + z), EntitySpawnReason.COMMAND);
-				if (e instanceof Mob mob) mob.setPersistenceRequired();
+		private double valueNoise(double x, double z, int octave) {
+			int xi = Mth.floor(x), zi = Mth.floor(z);
+			double fx = x - xi, fz = z - zi;
+			double u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+			double a = hash(xi, zi, octave), b = hash(xi + 1, zi, octave), c = hash(xi, zi + 1, octave), d = hash(xi + 1, zi + 1, octave);
+			return Mth.lerp(v, Mth.lerp(u, a, b), Mth.lerp(u, c, d));
+		}
+
+		/** Rolling hills between min and max. */
+		void hills(int min, int max, double scale) {
+			for (int x = 0; x < SIZE; x++)
+				for (int z = 0; z < SIZE; z++) {
+					double n = valueNoise(x / scale, z / scale, 0) * 0.65 + valueNoise(x / (scale / 2.5), z / (scale / 2.5), 1) * 0.35;
+					this.h[x][z] = (int) Math.round(min + n * (max - min));
+				}
+		}
+
+		/** Make a flat pad for a building at height lvl, with a soft slope around it. */
+		void pad(int x1, int z1, int x2, int z2, int lvl, int blend) {
+			for (int x = x1 - blend; x <= x2 + blend; x++)
+				for (int z = z1 - blend; z <= z2 + blend; z++) {
+					if (x < 0 || z < 0 || x >= SIZE || z >= SIZE) continue;
+					int dx = Math.max(0, Math.max(x1 - x, x - x2));
+					int dz = Math.max(0, Math.max(z1 - z, z - z2));
+					double d = Math.sqrt(dx * dx + dz * dz);
+					if (d == 0) {
+						this.h[x][z] = lvl;
+					} else if (d <= blend) {
+						double t = d / (blend + 1);
+						this.h[x][z] = (int) Math.round(Mth.lerp(t, lvl, this.h[x][z]));
+					}
+				}
+		}
+
+		/** Turn the height map into blocks: stone deep down, dirt, then the top block. */
+		void paintTerrain(java.util.function.BiFunction<Integer, Integer, BlockState> top) {
+			for (int x = 0; x < SIZE; x++)
+				for (int z = 0; z < SIZE; z++) {
+					int hh = this.h[x][z];
+					for (int dy = -DEPTH; dy < hh; dy++) {
+						set(x, dy, z, dy < hh - 3 ? (this.random.nextInt(6) == 0 ? s(Blocks.ANDESITE) : s(Blocks.STONE)) : s(Blocks.DIRT));
+					}
+					set(x, hh, z, top.apply(x, z));
+				}
+		}
+
+		/** Standing height on a column (one above the ground block). */
+		int ground(int x, int z) {
+			return this.h[Mth.clamp(x, 0, SIZE - 1)][Mth.clamp(z, 0, SIZE - 1)] + 1;
+		}
+
+		/** A natural looking path: dirt path, gravel and coarse dirt that follow the ground. */
+		void path(int x1, int z1, int x2, int z2, int width) {
+			int steps = Math.max(Math.abs(x2 - x1), Math.abs(z2 - z1));
+			for (int i = 0; i <= steps; i++) {
+				int cx = x1 + (int) Math.round((x2 - x1) * (i / (double) Math.max(1, steps)));
+				int cz = z1 + (int) Math.round((z2 - z1) * (i / (double) Math.max(1, steps)));
+				for (int ox = -width / 2; ox <= (width - 1) / 2; ox++)
+					for (int oz = -width / 2; oz <= (width - 1) / 2; oz++) {
+						int x = cx + ox, z = cz + oz;
+						if (x < 0 || z < 0 || x >= SIZE || z >= SIZE) continue;
+						int r = this.random.nextInt(10);
+						BlockState b = r < 6 ? s(Blocks.DIRT_PATH) : r < 8 ? s(Blocks.GRAVEL) : s(Blocks.COARSE_DIRT);
+						int g = this.h[x][z];
+						BlockState top = get(x, g, z);
+						if (top.is(Blocks.GRASS_BLOCK) || top.is(Blocks.DIRT) || top.is(Blocks.COARSE_DIRT) || top.is(Blocks.PODZOL)) {
+							BlockState above = get(x, g + 1, z);
+							if (above.isAir() || !above.isSolid()) {
+								set(x, g + 1, z, s(Blocks.AIR));
+								set(x, g, z, b);
+							}
+						}
+					}
 			}
+		}
+
+		// ------------------------------------------------------------ decorations
+
+		/** Big oak with branches and round leaf blobs. */
+		void oak(int x, int z, int height) {
+			int g = ground(x, z);
+			BlockState log = s(Blocks.OAK_LOG);
+			for (int dy = 0; dy < height; dy++) set(x, g + dy, z, log);
+			int top = g + height;
+			blob(x, top, z, 3, Blocks.OAK_LEAVES);
+			for (int i = 0; i < 2; i++) {
+				Direction d = Direction.Plane.HORIZONTAL.getRandomDirection(this.random);
+				int bx = x + d.getStepX() * 2, bz = z + d.getStepZ() * 2, by = g + height - 2;
+				set(x + d.getStepX(), by - 1, z + d.getStepZ(), log(Blocks.OAK_LOG, d.getAxis()));
+				set(bx, by, bz, log(Blocks.OAK_LOG, d.getAxis()));
+				blob(bx, by + 1, bz, 2, Blocks.OAK_LEAVES);
+			}
+		}
+
+		void birch(int x, int z, int height) {
+			int g = ground(x, z);
+			for (int dy = 0; dy < height; dy++) set(x, g + dy, z, Blocks.BIRCH_LOG);
+			blob(x, g + height - 1, z, 2, Blocks.BIRCH_LEAVES);
+			set(x, g + height + 1, z, leaves(Blocks.BIRCH_LEAVES));
+		}
+
+		void spruce(int x, int z, int height) {
+			int g = ground(x, z);
+			for (int dy = 0; dy < height; dy++) set(x, g + dy, z, Blocks.SPRUCE_LOG);
+			BlockState leaf = leaves(Blocks.SPRUCE_LEAVES);
+			for (int dy = 2; dy <= height; dy++) {
+				int rad = Math.max(0, 3 - (dy - 2) / 2);
+				if ((dy & 1) == 1) rad = Math.max(0, rad - 1);
+				for (int ox = -rad; ox <= rad; ox++)
+					for (int oz = -rad; oz <= rad; oz++) {
+						if (ox * ox + oz * oz > rad * rad + 1 || (ox == 0 && oz == 0)) continue;
+						if (air(x + ox, g + dy, z + oz)) set(x + ox, g + dy, z + oz, leaf);
+					}
+			}
+			set(x, g + height, z, leaf);
+			set(x, g + height + 1, z, leaf);
+		}
+
+		/** Round, slightly ragged leaf blob. */
+		void blob(int cx, int cy, int cz, int r, Block leaves) {
+			BlockState leaf = leaves(leaves);
+			for (int ox = -r; ox <= r; ox++)
+				for (int oy = -r + 1; oy <= r; oy++)
+					for (int oz = -r; oz <= r; oz++) {
+						double d = ox * ox + oy * oy * 1.4 + oz * oz;
+						if (d > r * r + 0.5) continue;
+						if (d > (r - 1) * (r - 1) && this.random.nextInt(4) == 0) continue;
+						if (air(cx + ox, cy + oy, cz + oz)) set(cx + ox, cy + oy, cz + oz, leaf);
+					}
+		}
+
+		void bush(int x, int z) {
+			int g = ground(x, z);
+			Block b = this.random.nextInt(3) == 0 ? Blocks.FLOWERING_AZALEA_LEAVES : this.random.nextBoolean() ? Blocks.OAK_LEAVES : Blocks.AZALEA_LEAVES;
+			if (!air(x, g, z)) return;
+			set(x, g, z, leaves(b));
+			if (this.random.nextBoolean() && air(x + 1, g, z)) set(x + 1, g, z, leaves(b));
+			if (this.random.nextBoolean()) set(x, g + 1, z, leaves(b));
+		}
+
+		/** Grass, ferns and flowers scattered on free grass. */
+		void plants(int count, int x1, int z1, int x2, int z2, double flowerChance) {
+			for (int i = 0; i < count; i++) {
+				int x = x1 + this.random.nextInt(Math.max(1, x2 - x1 + 1)), z = z1 + this.random.nextInt(Math.max(1, z2 - z1 + 1));
+				if (x < 0 || z < 0 || x >= SIZE || z >= SIZE) continue;
+				int g = ground(x, z);
+				if (!get(x, g - 1, z).is(Blocks.GRASS_BLOCK) || !air(x, g, z)) continue;
+				double r = this.random.nextDouble();
+				if (r < flowerChance) {
+					set(x, g, z, flower());
+				} else if (r < flowerChance + 0.08) {
+					tallPlant(x, g, z, this.random.nextBoolean() ? Blocks.TALL_GRASS : Blocks.LARGE_FERN);
+				} else if (r < flowerChance + 0.12) {
+					tallPlant(x, g, z, new Block[] {Blocks.ROSE_BUSH, Blocks.LILAC, Blocks.PEONY}[this.random.nextInt(3)]);
+				} else {
+					set(x, g, z, this.random.nextInt(4) == 0 ? Blocks.FERN : Blocks.SHORT_GRASS);
+				}
+			}
+		}
+
+		/** A flower bed: mixed flowers inside a low hedge. */
+		void flowerBed(int x1, int z1, int x2, int z2) {
+			for (int x = x1; x <= x2; x++)
+				for (int z = z1; z <= z2; z++) {
+					int g = ground(x, z);
+					boolean edge = x == x1 || x == x2 || z == z1 || z == z2;
+					if (edge) {
+						set(x, g, z, leaves(Blocks.AZALEA_LEAVES));
+					} else {
+						if (this.random.nextInt(4) == 0) tallPlant(x, g, z, new Block[] {Blocks.ROSE_BUSH, Blocks.LILAC, Blocks.PEONY}[this.random.nextInt(3)]);
+						else set(x, g, z, flower());
+					}
+				}
+		}
+
+		void lampPost(int x, int z, Block fence) {
+			int g = ground(x, z);
+			if (!air(x, g, z)) return;
+			set(x, g, z, Blocks.COBBLESTONE_WALL);
+			set(x, g + 1, z, fence);
+			set(x, g + 2, z, fence);
+			set(x, g + 3, z, Blocks.LANTERN);
+		}
+
+		/** Fence along the ground between two points (straight lines). */
+		void fenceLine(int x1, int z1, int x2, int z2, Block fence) {
+			int steps = Math.max(Math.abs(x2 - x1), Math.abs(z2 - z1));
+			for (int i = 0; i <= steps; i++) {
+				int x = x1 + Integer.signum(x2 - x1) * Math.min(i, Math.abs(x2 - x1));
+				int z = z1 + Integer.signum(z2 - z1) * Math.min(i, Math.abs(z2 - z1));
+				int g = ground(x, z);
+				set(x, g, z, fence);
+				set(x, g + 1, z, s(Blocks.AIR));
+			}
+		}
+
+		void scarecrow(int x, int z) {
+			int g = ground(x, z);
+			set(x, g, z, Blocks.OAK_FENCE);
+			set(x, g + 1, z, Blocks.HAY_BLOCK);
+			set(x - 1, g + 1, z, Blocks.OAK_FENCE);
+			set(x + 1, g + 1, z, Blocks.OAK_FENCE);
+			set(x, g + 2, z, s(Blocks.CARVED_PUMPKIN).setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+		}
+
+		void boulder(int x, int z, int r) {
+			int g = ground(x, z) - 1;
+			for (int ox = -r; ox <= r; ox++)
+				for (int oy = -1; oy <= r; oy++)
+					for (int oz = -r; oz <= r; oz++) {
+						if (ox * ox + oy * oy * 1.6 + oz * oz > r * r + 0.3) continue;
+						int rr = this.random.nextInt(10);
+						set(x + ox, g + oy, z + oz, s(rr < 4 ? Blocks.STONE : rr < 6 ? Blocks.ANDESITE : rr < 8 ? Blocks.MOSSY_COBBLESTONE : Blocks.COBBLESTONE));
+					}
+			if (air(x, g + r + 1, z)) set(x, g + r + 1, z, Blocks.MOSS_CARPET);
+		}
+
+		void fallenLog(int x, int z, int len, Direction.Axis axis) {
+			for (int i = 0; i < len; i++) {
+				int lx = axis == Direction.Axis.X ? x + i : x, lz = axis == Direction.Axis.Z ? z + i : z;
+				int g = ground(lx, lz);
+				if (!air(lx, g, lz) && !get(lx, g, lz).canBeReplaced()) continue;
+				set(lx, g, lz, log(Blocks.OAK_LOG, axis));
+				if (this.random.nextInt(3) == 0) set(lx, g + 1, lz, this.random.nextBoolean() ? Blocks.MOSS_CARPET : Blocks.BROWN_MUSHROOM);
+			}
+		}
+
+		void haystack(int x, int z) {
+			int g = ground(x, z);
+			set(x, g, z, Blocks.HAY_BLOCK);
+			set(x + 1, g, z, Blocks.HAY_BLOCK);
+			set(x, g, z + 1, Blocks.HAY_BLOCK);
+			set(x, g + 1, z, Blocks.HAY_BLOCK);
+		}
+
+		void well(int cx, int cz) {
+			int g = ground(cx, cz);
+			for (int ox = -1; ox <= 2; ox++)
+				for (int oz = -1; oz <= 2; oz++) {
+					boolean edge = ox == -1 || ox == 2 || oz == -1 || oz == 2;
+					set(cx + ox, g - 1, cz + oz, edge ? brickMix() : s(Blocks.WATER));
+					set(cx + ox, g - 2, cz + oz, brickMix());
+					if (edge) set(cx + ox, g, cz + oz, s(Blocks.STONE_BRICK_WALL));
+				}
+			for (int[] c : new int[][] {{-1, -1}, {2, -1}, {-1, 2}, {2, 2}}) {
+				set(cx + c[0], g + 1, cz + c[1], Blocks.SPRUCE_FENCE);
+				set(cx + c[0], g + 2, cz + c[1], Blocks.SPRUCE_FENCE);
+			}
+			fill(cx - 1, g + 3, cz - 1, cx + 2, g + 3, cz + 2, slab(Blocks.SPRUCE_SLAB, false));
+			set(cx, g + 2, cz, s(Blocks.LANTERN).setValue(BlockStateProperties.HANGING, true));
+		}
+
+		// ------------------------------------------------------------ houses
+
+		/**
+		 * A cottage: stone base, log frame, plank walls, pane windows with flower boxes,
+		 * a gable roof made of stairs with an overhang, a porch roof over the door and a chimney with smoke.
+		 * The house covers x1..x2 by z1..z2, floor at height lvl, door on the given side.
+		 */
+		void house(int x1, int z1, int x2, int z2, int lvl, Palette p, Direction doorSide, boolean chimney) {
+			int wallTop = lvl + 3;
+			for (int x = x1; x <= x2; x++)
+				for (int z = z1; z <= z2; z++) {
+					boolean edge = x == x1 || x == x2 || z == z1 || z == z2;
+					int ground = this.h[Mth.clamp(x, 0, SIZE - 1)][Mth.clamp(z, 0, SIZE - 1)];
+					for (int dy = lvl - 1; dy >= Math.min(lvl - 1, ground) - 1; dy--) set(x, dy, z, edge ? stoneMix() : s(p.planks()));
+					for (int dy = lvl; dy <= wallTop + 8; dy++) set(x, dy, z, s(Blocks.AIR));
+				}
+			for (int x = x1; x <= x2; x++)
+				for (int z = z1; z <= z2; z++) {
+					boolean edgeX = x == x1 || x == x2, edgeZ = z == z1 || z == z2;
+					if (!edgeX && !edgeZ) continue;
+					boolean corner = edgeX && edgeZ;
+					for (int dy = lvl; dy <= wallTop; dy++) {
+						BlockState b;
+						if (corner) b = s(p.log());
+						else if (dy == lvl) b = stoneMix();
+						else if (dy == wallTop) b = log(p.strippedLog(), edgeZ ? Direction.Axis.X : Direction.Axis.Z);
+						else b = s(p.planks());
+						set(x, dy, z, b);
+					}
+				}
+			int mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
+			int dx = switch (doorSide) { case WEST -> x1; case EAST -> x2; default -> mx; };
+			int dz = switch (doorSide) { case NORTH -> z1; case SOUTH -> z2; default -> mz; };
+			for (int x = x1 + 2; x <= x2 - 2; x += 3) {
+				if (!(doorSide == Direction.NORTH && Math.abs(x - dx) < 2)) window(x, lvl + 1, z1, Direction.NORTH, p);
+				if (!(doorSide == Direction.SOUTH && Math.abs(x - dx) < 2)) window(x, lvl + 1, z2, Direction.SOUTH, p);
+			}
+			for (int z = z1 + 2; z <= z2 - 2; z += 3) {
+				if (!(doorSide == Direction.WEST && Math.abs(z - dz) < 2)) window(x1, lvl + 1, z, Direction.WEST, p);
+				if (!(doorSide == Direction.EAST && Math.abs(z - dz) < 2)) window(x2, lvl + 1, z, Direction.EAST, p);
+			}
+			// door with a little porch roof and a step
+			BlockState door = s(p.door()).setValue(BlockStateProperties.HORIZONTAL_FACING, doorSide);
+			set(dx, lvl, dz, door.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER));
+			set(dx, lvl + 1, dz, door.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+			int ox = doorSide.getStepX(), oz = doorSide.getStepZ();
+			Direction side = doorSide.getClockWise();
+			set(dx + ox, lvl + 2, dz + oz, slab(p.slab(), true));
+			set(dx + ox + side.getStepX(), lvl + 2, dz + oz + side.getStepZ(), stairs(p.stairs(), side.getOpposite(), true));
+			set(dx + ox - side.getStepX(), lvl + 2, dz + oz - side.getStepZ(), stairs(p.stairs(), side, true));
+			set(dx + ox, lvl, dz + oz, s(Blocks.AIR));
+			set(dx + ox, lvl - 1, dz + oz, s(Blocks.COBBLESTONE));
+			set(dx + ox + side.getStepX() * 2, lvl, dz + oz + side.getStepZ() * 2, Blocks.LANTERN);
+			boolean alongX = (x2 - x1) >= (z2 - z1);
+			roof(x1, z1, x2, z2, wallTop + 1, p, alongX);
+			// inside: things to hide behind
+			set(x1 + 1, lvl, z1 + 1, Blocks.CRAFTING_TABLE);
+			set(x2 - 1, lvl, z1 + 1, Blocks.BARREL);
+			set(x2 - 1, lvl, z2 - 1, Blocks.BOOKSHELF);
+			set(x1 + 1, lvl, z2 - 1, Blocks.CHEST);
+			set(mx, wallTop, mz, s(Blocks.LANTERN).setValue(BlockStateProperties.HANGING, true));
+			if (chimney) {
+				int cx = alongX ? x2 - 2 : mx + 1, cz = alongX ? mz + 1 : z2 - 2;
+				int top = wallTop + 2 + (alongX ? (z2 - z1) / 2 : (x2 - x1) / 2) + 1;
+				for (int dy = lvl; dy <= top; dy++) set(cx, dy, cz, brickMix());
+				set(cx, top + 1, cz, Blocks.CAMPFIRE);
+			}
+		}
+
+		void window(int x, int dy, int z, Direction out, Palette p) {
+			set(x, dy, z, Blocks.GLASS_PANE);
+			set(x, dy + 1, z, Blocks.GLASS_PANE);
+			int ox = out.getStepX(), oz = out.getStepZ();
+			// flower box under the window: a flowering leaf block with a trapdoor in front
+			if (air(x + ox, dy - 1, z + oz)) set(x + ox, dy - 1, z + oz, leaves(p.leaves()));
+			if (air(x + ox * 2, dy - 1, z + oz * 2)) set(x + ox * 2, dy - 1, z + oz * 2, shutter(p.trapdoor(), out));
+		}
+
+		/** Gable roof made of stairs, one block overhang all around. */
+		void roof(int x1, int z1, int x2, int z2, int base, Palette p, boolean alongX) {
+			int a1 = alongX ? z1 - 1 : x1 - 1, a2 = alongX ? z2 + 1 : x2 + 1;
+			int b1 = alongX ? x1 - 1 : z1 - 1, b2 = alongX ? x2 + 1 : z2 + 1;
+			Direction up1 = alongX ? Direction.SOUTH : Direction.EAST;
+			for (int i = 0; ; i++) {
+				int lo = a1 + i, hi = a2 - i, dy = base + i - 1;
+				if (lo > hi) break;
+				for (int b = b1; b <= b2; b++) {
+					if (lo == hi) {
+						if (alongX) set(b, dy, lo, slab(p.roofSlab(), false));
+						else set(lo, dy, b, slab(p.roofSlab(), false));
+						continue;
+					}
+					if (alongX) {
+						set(b, dy, lo, stairs(p.roofStairs(), up1, false));
+						set(b, dy, hi, stairs(p.roofStairs(), up1.getOpposite(), false));
+					} else {
+						set(lo, dy, b, stairs(p.roofStairs(), up1, false));
+						set(hi, dy, b, stairs(p.roofStairs(), up1.getOpposite(), false));
+					}
+				}
+				for (int a = lo + 1; a <= hi - 1; a++) {
+					if (alongX) {
+						set(x1, dy, a, s(p.planks()));
+						set(x2, dy, a, s(p.planks()));
+					} else {
+						set(a, dy, z1, s(p.planks()));
+						set(a, dy, z2, s(p.planks()));
+					}
+				}
+			}
+		}
+
+		// ------------------------------------------------------------ animals
+
+		void spawn(EntityType<?> type, int count, int x1, int z1, int x2, int z2) {
+			for (int i = 0; i < count; i++) {
+				for (int tries = 0; tries < 10; tries++) {
+					int x = x1 + this.random.nextInt(Math.max(1, x2 - x1 + 1));
+					int z = z1 + this.random.nextInt(Math.max(1, z2 - z1 + 1));
+					int g = ground(x, z);
+					if (!air(x, g, z) && !get(x, g, z).canBeReplaced()) continue;
+					if (!air(x, g + 1, z)) continue;
+					spawnAt(type, x, g, z);
+					break;
+				}
+			}
+		}
+
+		/** Spawn swimmers somewhere in the water (above the ground, below the surface). */
+		void spawnFish(EntityType<?> type, int count, int x1, int z1, int x2, int z2, java.util.function.BiPredicate<Integer, Integer> skip) {
+			for (int i = 0; i < count; i++) {
+				for (int tries = 0; tries < 20; tries++) {
+					int x = x1 + this.random.nextInt(Math.max(1, x2 - x1 + 1));
+					int z = z1 + this.random.nextInt(Math.max(1, z2 - z1 + 1));
+					if (skip.test(x, z)) continue;
+					int dy = this.h[x][z] + 2 + this.random.nextInt(6);
+					if (!get(x, dy, z).is(Blocks.WATER)) continue;
+					spawnAt(type, x, dy, z);
+					break;
+				}
+			}
+		}
+
+		void spawnAt(EntityType<?> type, int x, int dy, int z) {
+			Entity e = type.spawn(this.level, new BlockPos(this.x0 + x, this.y + dy, this.z0 + z), EntitySpawnReason.COMMAND);
+			if (e instanceof Mob mob) mob.setPersistenceRequired();
+		}
+
+		BlockPos at(int x, int z) {
+			return new BlockPos(this.x0 + x, this.y + ground(x, z), this.z0 + z);
 		}
 
 		BlockPos at(int x, int dy, int z) {
 			return new BlockPos(this.x0 + x, this.y + dy, this.z0 + z);
 		}
-
-		void lantern(int x, int z) {
-			set(x, 0, z, Blocks.OAK_FENCE.defaultBlockState());
-			set(x, 1, z, Blocks.OAK_FENCE.defaultBlockState());
-			set(x, 2, z, Blocks.LANTERN.defaultBlockState());
-		}
-
-		void tree(int x, int z, BlockState log, BlockState leaves, int height) {
-			BlockState leaf = leaves.setValue(BlockStateProperties.PERSISTENT, true);
-			for (int dy = 0; dy < height; dy++) set(x, dy, z, log);
-			int top = height - 1;
-			for (int dx = -2; dx <= 2; dx++)
-				for (int dz = -2; dz <= 2; dz++)
-					for (int dy = top - 2; dy <= top + 1; dy++) {
-						int r = dy >= top ? 1 : 2;
-						if (Math.abs(dx) > r || Math.abs(dz) > r) continue;
-						if (Math.abs(dx) == 2 && Math.abs(dz) == 2) continue;
-						if (dx == 0 && dz == 0 && dy <= top) continue;
-						set(x + dx, dy, z + dz, leaf);
-					}
-		}
-
-		void hut(int x1, int z1, int x2, int z2, Direction doorSide) {
-			BlockState planks = Blocks.OAK_PLANKS.defaultBlockState();
-			BlockState log = Blocks.OAK_LOG.defaultBlockState();
-			walls(x1, 0, z1, x2, 3, z2, planks);
-			for (int[] c : new int[][] {{x1, z1}, {x2, z1}, {x1, z2}, {x2, z2}}) fill(c[0], 0, c[1], c[0], 3, c[1], log);
-			fill(x1 - 1, 4, z1 - 1, x2 + 1, 4, z2 + 1, Blocks.SPRUCE_PLANKS.defaultBlockState());
-			int mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
-			// windows
-			set(x1, 1, mz, Blocks.GLASS_PANE.defaultBlockState());
-			set(x2, 1, mz, Blocks.GLASS_PANE.defaultBlockState());
-			// door opening
-			int dx = doorSide == Direction.NORTH || doorSide == Direction.SOUTH ? mx : (doorSide == Direction.WEST ? x1 : x2);
-			int dz = doorSide == Direction.WEST || doorSide == Direction.EAST ? mz : (doorSide == Direction.NORTH ? z1 : z2);
-			BlockState door = Blocks.OAK_DOOR.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, doorSide.getOpposite());
-			set(dx, 0, dz, door.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER));
-			set(dx, 1, dz, door.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
-			set(mx, 3, mz, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
-		}
-
-		// ------------------------------------------------------------------ the maps
-
-		List<BlockPos> farm() {
-			floor(Blocks.GRASS_BLOCK.defaultBlockState());
-			// main path through the middle
-			fill(22, -1, 0, 25, -1, SIZE - 1, Blocks.DIRT_PATH.defaultBlockState());
-			fill(0, -1, 22, SIZE - 1, -1, 25, Blocks.DIRT_PATH.defaultBlockState());
-			walls(0, 0, 0, SIZE - 1, 0, SIZE - 1, fence());
-
-			// four animal pens
-			int[][] pens = {{2, 2, 20, 20}, {27, 2, 45, 20}, {2, 27, 20, 45}, {27, 27, 45, 45}};
-			for (int[] p : pens) {
-				walls(p[0], 0, p[1], p[2], 0, p[3], fence());
-				int gx = (p[0] + p[2]) / 2;
-				int gz = p[1] < 22 ? p[3] : p[1];
-				set(gx, 0, gz, Blocks.OAK_FENCE_GATE.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
-				// water trough + hay in every pen
-				fill(p[0] + 2, -1, p[1] + 2, p[0] + 4, -1, p[1] + 2, Blocks.WATER.defaultBlockState());
-				set(p[2] - 2, 0, p[1] + 2, Blocks.HAY_BLOCK.defaultBlockState());
-				set(p[2] - 3, 0, p[1] + 2, Blocks.HAY_BLOCK.defaultBlockState());
-				set(p[2] - 2, 1, p[1] + 2, Blocks.HAY_BLOCK.defaultBlockState());
-				set(p[0] + 2, 0, p[3] - 2, Blocks.HAY_BLOCK.defaultBlockState());
-			}
-			// little barn shelters inside two pens
-			hut(5, 9, 11, 15, Direction.EAST);
-			hut(36, 34, 42, 40, Direction.WEST);
-			// a wheat field corner in the sheep pen
-			for (int x = 30; x <= 36; x++)
-				for (int z = 5; z <= 9; z++) {
-					set(x, -1, z, Blocks.FARMLAND.defaultBlockState());
-					set(x, 0, z, Blocks.WHEAT.defaultBlockState().setValue(BlockStateProperties.AGE_7, 7));
-				}
-			set(33, -1, 7, Blocks.WATER.defaultBlockState());
-			set(33, 0, 7, Blocks.AIR.defaultBlockState());
-			lantern(21, 21);
-			lantern(26, 26);
-			lantern(21, 26);
-			lantern(26, 21);
-
-			spawn(EntityTypes.COW, 12, 4, 4, 18, 18, 0);
-			spawn(EntityTypes.SHEEP, 12, 29, 11, 43, 18, 0);
-			spawn(EntityTypes.PIG, 12, 4, 29, 18, 43, 0);
-			spawn(EntityTypes.CHICKEN, 16, 29, 29, 43, 33, 0);
-			return List.of(at(23, 0, 23), at(24, 0, 24), at(23, 0, 24), at(24, 0, 23));
-		}
-
-		List<BlockPos> aquarium() {
-			floor(Blocks.POLISHED_ANDESITE.defaultBlockState());
-			// the tank: glass walls, sand floor, full of water
-			int a = 4, bnd = SIZE - 5, top = 12;
-			walls(a, -1, a, bnd, top, bnd, Blocks.GLASS.defaultBlockState());
-			fill(a + 1, -1, a + 1, bnd - 1, -1, bnd - 1, Blocks.SAND.defaultBlockState());
-			fill(a + 1, 0, a + 1, bnd - 1, top - 1, bnd - 1, Blocks.WATER.defaultBlockState());
-			// sea lantern lights on the floor and top rim
-			for (int x = a + 4; x < bnd; x += 7)
-				for (int z = a + 4; z < bnd; z += 7) set(x, -1, z, Blocks.SEA_LANTERN.defaultBlockState());
-			walls(a, top + 1, a, bnd, top + 1, bnd, Blocks.PRISMARINE_BRICKS.defaultBlockState());
-			// plants and coral
-			BlockState[] coralBlocks = {Blocks.TUBE_CORAL_BLOCK.defaultBlockState(), Blocks.BRAIN_CORAL_BLOCK.defaultBlockState(),
-					Blocks.FIRE_CORAL_BLOCK.defaultBlockState(), Blocks.HORN_CORAL_BLOCK.defaultBlockState(), Blocks.BUBBLE_CORAL_BLOCK.defaultBlockState()};
-			BlockState[] corals = {Blocks.TUBE_CORAL.defaultBlockState(), Blocks.BRAIN_CORAL.defaultBlockState(), Blocks.FIRE_CORAL.defaultBlockState()};
-			for (int i = 0; i < 40; i++) {
-				int x = a + 2 + this.random.nextInt(bnd - a - 3), z = a + 2 + this.random.nextInt(bnd - a - 3);
-				int kind = this.random.nextInt(3);
-				if (kind == 0) {
-					int h = 3 + this.random.nextInt(7);
-					for (int dy = 0; dy < h; dy++) set(x, dy, z, Blocks.KELP_PLANT.defaultBlockState());
-				} else if (kind == 1) {
-					set(x, 0, z, coralBlocks[this.random.nextInt(coralBlocks.length)]);
-					set(x, 1, z, corals[this.random.nextInt(corals.length)].setValue(BlockStateProperties.WATERLOGGED, true));
-				} else {
-					set(x, 0, z, Blocks.SEAGRASS.defaultBlockState());
-				}
-			}
-			// a sunken rock pile in the middle to hide behind
-			fill(20, 0, 20, 26, 2, 26, Blocks.COBBLESTONE.defaultBlockState());
-			fill(21, 3, 21, 25, 4, 25, Blocks.MOSS_BLOCK.defaultBlockState());
-
-			int sx1 = a + 1, sz1 = a + 1, sx2 = bnd - 1, sz2 = bnd - 1;
-			spawn(EntityTypes.COD, 12, sx1, sz1, sx2, sz2, 5);
-			spawn(EntityTypes.SALMON, 10, sx1, sz1, sx2, sz2, 5);
-			spawn(EntityTypes.TROPICAL_FISH, 16, sx1, sz1, sx2, sz2, 4);
-			spawn(EntityTypes.PUFFERFISH, 5, sx1, sz1, sx2, sz2, 6);
-			spawn(EntityTypes.SQUID, 5, sx1, sz1, sx2, sz2, 7);
-			spawn(EntityTypes.GLOW_SQUID, 3, sx1, sz1, sx2, sz2, 7);
-			spawn(EntityTypes.TURTLE, 4, sx1, sz1, sx2, sz2, 1);
-			spawn(EntityTypes.DOLPHIN, 2, sx1, sz1, sx2, sz2, 8);
-			// players start on the walkway around the tank
-			return List.of(at(2, 0, 2), at(SIZE - 3, 0, SIZE - 3), at(2, 0, SIZE - 3), at(SIZE - 3, 0, 2));
-		}
-
-		List<BlockPos> village() {
-			floor(Blocks.GRASS_BLOCK.defaultBlockState());
-			walls(0, 0, 0, SIZE - 1, 1, SIZE - 1, Blocks.COBBLESTONE_WALL.defaultBlockState());
-			// plaza and roads
-			fill(16, -1, 16, 31, -1, 31, Blocks.COBBLESTONE.defaultBlockState());
-			fill(22, -1, 1, 25, -1, SIZE - 2, Blocks.DIRT_PATH.defaultBlockState());
-			fill(1, -1, 22, SIZE - 2, -1, 25, Blocks.DIRT_PATH.defaultBlockState());
-			// well in the middle
-			walls(22, 0, 22, 25, 0, 25, Blocks.COBBLESTONE.defaultBlockState());
-			fill(23, -1, 23, 24, -1, 24, Blocks.WATER.defaultBlockState());
-			for (int[] c : new int[][] {{22, 22}, {25, 22}, {22, 25}, {25, 25}}) fill(c[0], 1, c[1], c[0], 2, c[1], fence());
-			fill(22, 3, 22, 25, 3, 25, Blocks.OAK_SLAB.defaultBlockState());
-			set(19, 0, 19, Blocks.BELL.defaultBlockState());
-			// houses
-			hut(4, 4, 12, 11, Direction.SOUTH);
-			hut(35, 4, 43, 11, Direction.SOUTH);
-			hut(4, 36, 12, 43, Direction.NORTH);
-			hut(35, 36, 43, 43, Direction.NORTH);
-			hut(4, 15, 10, 20, Direction.EAST);
-			hut(37, 27, 43, 32, Direction.WEST);
-			// market stalls, hay, gardens
-			for (int x : new int[] {17, 29}) {
-				fill(x, 0, 28, x + 2, 0, 28, Blocks.OAK_PLANKS.defaultBlockState());
-				fill(x, 2, 28, x + 2, 2, 30, Blocks.OAK_SLAB.defaultBlockState());
-				set(x, 1, 30, fence());
-				set(x + 2, 1, 30, fence());
-				set(x + 1, 1, 28, Blocks.PUMPKIN.defaultBlockState());
-			}
-			fill(14, 0, 4, 18, 0, 5, Blocks.HAY_BLOCK.defaultBlockState());
-			for (int x = 28; x <= 33; x++)
-				for (int z = 13; z <= 18; z++) {
-					set(x, -1, z, Blocks.FARMLAND.defaultBlockState());
-					set(x, 0, z, (x % 2 == 0 ? Blocks.CARROTS : Blocks.WHEAT).defaultBlockState().setValue(BlockStateProperties.AGE_7, 7));
-				}
-			set(30, -1, 15, Blocks.WATER.defaultBlockState());
-			set(30, 0, 15, Blocks.AIR.defaultBlockState());
-			lantern(15, 15);
-			lantern(32, 32);
-			lantern(15, 32);
-			lantern(32, 15);
-
-			spawn(EntityTypes.VILLAGER, 16, 14, 14, 33, 33, 0);
-			spawn(EntityTypes.CAT, 4, 14, 14, 33, 33, 0);
-			spawn(EntityTypes.IRON_GOLEM, 1, 20, 28, 26, 32, 0);
-			spawn(EntityTypes.CHICKEN, 5, 14, 3, 20, 8, 0);
-			return List.of(at(23, 0, 18), at(18, 0, 23), at(29, 0, 23), at(23, 0, 29));
-		}
-
-		List<BlockPos> forest() {
-			floor(Blocks.GRASS_BLOCK.defaultBlockState());
-			walls(0, 0, 0, SIZE - 1, 0, SIZE - 1, fence());
-			// patches of podzol and moss
-			for (int i = 0; i < 25; i++) {
-				int cx = 2 + this.random.nextInt(SIZE - 4), cz = 2 + this.random.nextInt(SIZE - 4);
-				BlockState ground = this.random.nextBoolean() ? Blocks.PODZOL.defaultBlockState() : Blocks.MOSS_BLOCK.defaultBlockState();
-				fill(cx - 1, -1, cz - 1, cx + 1, -1, cz + 1, ground);
-			}
-			// a small pond
-			fill(30, -1, 30, 36, -1, 35, Blocks.WATER.defaultBlockState());
-			fill(31, -2, 31, 35, -2, 34, Blocks.WATER.defaultBlockState());
-			set(32, 0, 31, Blocks.LILY_PAD.defaultBlockState());
-			set(34, 0, 33, Blocks.LILY_PAD.defaultBlockState());
-			// trees
-			BlockState[][] kinds = {
-					{Blocks.OAK_LOG.defaultBlockState(), Blocks.OAK_LEAVES.defaultBlockState()},
-					{Blocks.BIRCH_LOG.defaultBlockState(), Blocks.BIRCH_LEAVES.defaultBlockState()},
-					{Blocks.SPRUCE_LOG.defaultBlockState(), Blocks.SPRUCE_LEAVES.defaultBlockState()}};
-			for (int i = 0; i < 26; i++) {
-				int x = 3 + this.random.nextInt(SIZE - 6), z = 3 + this.random.nextInt(SIZE - 6);
-				if (x >= 28 && x <= 38 && z >= 28 && z <= 37) continue; // not in the pond
-				if (Math.abs(x - 23) < 4 && Math.abs(z - 23) < 4) continue; // keep the start free
-				BlockState[] k = kinds[this.random.nextInt(kinds.length)];
-				tree(x, z, k[0], k[1], 5 + this.random.nextInt(3));
-			}
-			// bushes, ferns, flowers, berry bushes
-			for (int i = 0; i < 160; i++) {
-				int x = 1 + this.random.nextInt(SIZE - 2), z = 1 + this.random.nextInt(SIZE - 2);
-				this.pos.set(this.x0 + x, this.y, this.z0 + z);
-				if (!this.level.getBlockState(this.pos).isAir()) continue;
-				this.pos.set(this.x0 + x, this.y - 1, this.z0 + z);
-				if (this.level.getBlockState(this.pos).is(Blocks.WATER)) continue;
-				int r = this.random.nextInt(10);
-				BlockState plant = r < 4 ? Blocks.SHORT_GRASS.defaultBlockState() : r < 6 ? Blocks.FERN.defaultBlockState()
-						: r < 7 ? Blocks.POPPY.defaultBlockState() : r < 8 ? Blocks.DANDELION.defaultBlockState()
-						: r < 9 ? Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(BlockStateProperties.AGE_3, 3)
-						: Blocks.OAK_LEAVES.defaultBlockState().setValue(BlockStateProperties.PERSISTENT, true);
-				set(x, 0, z, plant);
-			}
-			// fallen log and a campfire spot
-			fill(8, 0, 38, 13, 0, 38, Blocks.OAK_LOG.defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.X));
-			set(23, 0, 23, Blocks.AIR.defaultBlockState());
-			lantern(20, 20);
-
-			spawn(EntityTypes.FOX, 8, 2, 2, SIZE - 3, SIZE - 3, 0);
-			spawn(EntityTypes.SHEEP, 6, 2, 2, SIZE - 3, SIZE - 3, 0);
-			spawn(EntityTypes.PIG, 5, 2, 2, SIZE - 3, SIZE - 3, 0);
-			spawn(EntityTypes.COW, 4, 2, 2, SIZE - 3, SIZE - 3, 0);
-			spawn(EntityTypes.FROG, 4, 30, 30, 36, 35, 0);
-			return List.of(at(23, 0, 23), at(24, 0, 23), at(23, 0, 24), at(24, 0, 24));
-		}
-	}
-
-	/** For the client: list of map ids and labels. */
-	public static List<String> ids() {
-		List<String> ids = new ArrayList<>();
-		for (GameMap m : GameMap.values()) ids.add(m.name());
-		return ids;
 	}
 }
